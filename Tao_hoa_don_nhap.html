@@ -1,0 +1,2871 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tạo Hóa Đơn Nháp AMIS từ Phiếu Xuất Kho</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ccf4dc'/%3E%3Ccircle cx='18' cy='19' r='8.5' fill='%23333942'/%3E%3Ccircle cx='46' cy='19' r='8.5' fill='%23333942'/%3E%3Cellipse cx='32' cy='36' rx='21' ry='18.5' fill='%23ffffff' stroke='%23333942' stroke-width='2.2'/%3E%3Cellipse cx='23.5' cy='34.5' rx='5.2' ry='6.4' transform='rotate(-16 23.5 34.5)' fill='%23333942'/%3E%3Cellipse cx='40.5' cy='34.5' rx='5.2' ry='6.4' transform='rotate(16 40.5 34.5)' fill='%23333942'/%3E%3Ccircle cx='24.6' cy='33' r='2' fill='%23ffffff'/%3E%3Ccircle cx='39.4' cy='33' r='2' fill='%23ffffff'/%3E%3Cellipse cx='17.5' cy='41.5' rx='3.6' ry='2.1' fill='%23f9a8c9' opacity='0.85'/%3E%3Cellipse cx='46.5' cy='41.5' rx='3.6' ry='2.1' fill='%23f9a8c9' opacity='0.85'/%3E%3Cellipse cx='32' cy='40' rx='3.2' ry='2.2' fill='%23333942'/%3E%3Cpath d='M28.2 43.8c1.1 1.6 2.7 1.6 3.8 0 1.1 1.6 2.7 1.6 3.8 0' fill='none' stroke='%23333942' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <!-- UMD libraries: work cleanly on both file:// and https:// without module/worker CORS issues -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    /* Cool Pastel Themes (Default: Bạc Hà / Mint) */
+    :root,
+    [data-theme="mint"] {
+      --bg: #f2faf6;
+      --bg-grad: radial-gradient(circle at 12% 0%, #e3f7ec 0%, #f4fbf8 52%, #edf8f4 100%);
+      --surface: #ffffff;
+      --surface-muted: #f5fbf8;
+      --border: #d7ece1;
+      --border-strong: #b8decb;
+      --text: #1f352e;
+      --text-muted: #5a776d;
+      --primary: #2e9676;
+      --primary-hover: #247c61;
+      --primary-soft: #e7f7ef;
+      --primary-border: #b3e3cc;
+      --primary-ring: rgba(46, 150, 118, 0.16);
+      --dropzone-from: #f8fdfa;
+      --dropzone-to: #e7f7ef;
+      --dropzone-hover: #d8f2e5;
+      --dropzone-border: #9ad8bb;
+      --table-head: #eff8f3;
+      --table-hover: #f5fbf8;
+      --table-foot: #e7f5ee;
+      --export-bg: rgba(33, 72, 62, 0.93);
+      --export-accent: #9ef0cf;
+      --export-ctrl-bg: rgba(255, 255, 255, 0.12);
+      --export-input-bg: #1c4238;
+      --export-input-border: #4d8676;
+      --overlay-bg: rgba(46, 150, 118, 0.13);
+      --success: #248a68;
+      --success-hover: #1c7054;
+      --success-soft: #e9f9f1;
+      --success-border: #aee5cc;
+      --warning: #b87414;
+      --warning-soft: #fef9ec;
+      --warning-border: #f5dfa6;
+      --danger: #c94a53;
+      --danger-soft: #fdf2f3;
+      --danger-border: #f5c6ca;
+      --radius: 13px;
+      --radius-sm: 8px;
+      --shadow: 0 2px 6px rgba(31, 53, 46, 0.045), 0 1px 2px rgba(31, 53, 46, 0.03);
+      --shadow-md: 0 6px 18px rgba(31, 53, 46, 0.08);
+    }
+
+    [data-theme="sky"] {
+      --bg: #f2f8fd;
+      --bg-grad: radial-gradient(circle at 12% 0%, #e1f0fc 0%, #f4f9fe 52%, #edf5fc 100%);
+      --surface: #ffffff;
+      --surface-muted: #f5fafe;
+      --border: #d7e7f5;
+      --border-strong: #b8d4ec;
+      --text: #1e3147;
+      --text-muted: #5c748f;
+      --primary: #3d84bf;
+      --primary-hover: #2f6ea3;
+      --primary-soft: #e9f4fd;
+      --primary-border: #b8daf5;
+      --primary-ring: rgba(61, 132, 191, 0.16);
+      --dropzone-from: #f7fbff;
+      --dropzone-to: #e9f4fd;
+      --dropzone-hover: #dcecfc;
+      --dropzone-border: #9ec7ea;
+      --table-head: #eef6fd;
+      --table-hover: #f5fafe;
+      --table-foot: #e6f1fb;
+      --export-bg: rgba(34, 62, 92, 0.93);
+      --export-accent: #a8daff;
+      --export-ctrl-bg: rgba(255, 255, 255, 0.12);
+      --export-input-bg: #1d3957;
+      --export-input-border: #527ba3;
+      --overlay-bg: rgba(61, 132, 191, 0.13);
+      --success: #2b8c74;
+      --success-hover: #21725e;
+      --success-soft: #eaf8f4;
+      --success-border: #b1e2d5;
+    }
+
+    [data-theme="aqua"] {
+      --bg: #f0f9fa;
+      --bg-grad: radial-gradient(circle at 12% 0%, #dff4f6 0%, #f3fbfc 52%, #eaf7f8 100%);
+      --surface: #ffffff;
+      --surface-muted: #f4fbfc;
+      --border: #cfe8ec;
+      --border-strong: #add8df;
+      --text: #1b363c;
+      --text-muted: #567980;
+      --primary: #27909c;
+      --primary-hover: #1e7680;
+      --primary-soft: #e5f6f8;
+      --primary-border: #aee0e6;
+      --primary-ring: rgba(39, 144, 156, 0.16);
+      --dropzone-from: #f6fcfd;
+      --dropzone-to: #e6f6f8;
+      --dropzone-hover: #d6eff3;
+      --dropzone-border: #90cfd8;
+      --table-head: #edf8fa;
+      --table-hover: #f4fbfc;
+      --table-foot: #e3f4f6;
+      --export-bg: rgba(27, 68, 77, 0.93);
+      --export-accent: #9be8f0;
+      --export-ctrl-bg: rgba(255, 255, 255, 0.12);
+      --export-input-bg: #173f48;
+      --export-input-border: #4b8792;
+      --overlay-bg: rgba(39, 144, 156, 0.13);
+      --success: #248a72;
+      --success-hover: #1c705c;
+      --success-soft: #e8f8f4;
+      --success-border: #ace2d5;
+    }
+
+    [data-theme="lavender"] {
+      --bg: #f5f4fc;
+      --bg-grad: radial-gradient(circle at 12% 0%, #ebe9fb 0%, #f7f6fd 52%, #f1f0fb 100%);
+      --surface: #ffffff;
+      --surface-muted: #f8f7fe;
+      --border: #dfddf5;
+      --border-strong: #c8c4eb;
+      --text: #292647;
+      --text-muted: #69668c;
+      --primary: #6c65bd;
+      --primary-hover: #564fa6;
+      --primary-soft: #efedfb;
+      --primary-border: #cbc6f2;
+      --primary-ring: rgba(108, 101, 189, 0.16);
+      --dropzone-from: #faf9ff;
+      --dropzone-to: #efedfb;
+      --dropzone-hover: #e4e1f8;
+      --dropzone-border: #b7b0e8;
+      --table-head: #f2f0fc;
+      --table-hover: #f8f7fe;
+      --table-foot: #eae7fa;
+      --export-bg: rgba(51, 47, 89, 0.93);
+      --export-accent: #ccc5ff;
+      --export-ctrl-bg: rgba(255, 255, 255, 0.12);
+      --export-input-bg: #2b2752;
+      --export-input-border: #6f6aa8;
+      --overlay-bg: rgba(108, 101, 189, 0.13);
+      --success: #2f8f79;
+      --success-hover: #247563;
+      --success-soft: #eaf8f5;
+      --success-border: #b3e3d7;
+    }
+
+    [data-theme="slate"] {
+      --bg: #f3f6f9;
+      --bg-grad: radial-gradient(circle at 12% 0%, #e6edf4 0%, #f5f8fb 52%, #eef3f8 100%);
+      --surface: #ffffff;
+      --surface-muted: #f6f9fc;
+      --border: #dae3ec;
+      --border-strong: #c0cedc;
+      --text: #243444;
+      --text-muted: #627588;
+      --primary: #507294;
+      --primary-hover: #3e5c7a;
+      --primary-soft: #ecf2f8;
+      --primary-border: #c4d5e6;
+      --primary-ring: rgba(80, 114, 148, 0.16);
+      --dropzone-from: #f8fafc;
+      --dropzone-to: #edf3f8;
+      --dropzone-hover: #e2ebf4;
+      --dropzone-border: #a9bfd5;
+      --table-head: #eff4f9;
+      --table-hover: #f6f9fc;
+      --table-foot: #e7eef5;
+      --export-bg: rgba(41, 58, 76, 0.93);
+      --export-accent: #b8d7f5;
+      --export-ctrl-bg: rgba(255, 255, 255, 0.12);
+      --export-input-bg: #203245;
+      --export-input-border: #5c7794;
+      --overlay-bg: rgba(80, 114, 148, 0.13);
+      --success: #2d8a74;
+      --success-hover: #23705d;
+      --success-soft: #eaf7f4;
+      --success-border: #b3e1d6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      background-image: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 64px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Header */
+    .topbar {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      transition: border-color 0.25s ease;
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #dcfce7 0%, #bcefd3 100%);
+      border: 1.5px solid #9de2be;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(46, 150, 118, 0.16);
+      overflow: hidden;
+    }
+    .brand-icon svg {
+      width: 38px;
+      height: 38px;
+      display: block;
+    }
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .brand p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Pastel Theme Switcher */
+    .theme-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 11px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+    .theme-switcher-lbl {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+    .theme-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.14);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      padding: 0;
+      position: relative;
+    }
+    .theme-dot:hover {
+      transform: scale(1.16);
+    }
+    .theme-dot.active {
+      transform: scale(1.14);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .theme-dot[data-set-theme="mint"]     { background: linear-gradient(135deg, #c9f5df, #87dbb4); }
+    .theme-dot[data-set-theme="sky"]      { background: linear-gradient(135deg, #cde8fd, #8ec5f3); }
+    .theme-dot[data-set-theme="aqua"]     { background: linear-gradient(135deg, #c5eff4, #7fd1db); }
+    .theme-dot[data-set-theme="lavender"] { background: linear-gradient(135deg, #ddd8fa, #b2a8f0); }
+    .theme-dot[data-set-theme="slate"]    { background: linear-gradient(135deg, #d7e2ec, #a1b8ce); }
+
+    /* Container */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 0;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .card-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-body {
+      padding: 18px 20px;
+    }
+
+    /* Badges & pills */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-success { background: var(--success-soft); color: var(--success); border: 1px solid var(--success-border); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning-border); }
+    .badge-danger  { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
+    .badge-info    { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); }
+    .badge-muted   { background: var(--surface-muted); color: var(--text-muted); border: 1px solid var(--border); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 20px;
+      font-size: 14px;
+    }
+    .btn-success:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--primary-soft); border-color: var(--primary-border); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 9px;
+      font-size: 12.5px;
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--primary-soft); color: var(--text); }
+    .btn-warning-soft {
+      background: var(--warning-soft);
+      color: #b45309;
+      border-color: var(--warning-border);
+      padding: 6px 12px;
+      font-size: 12.5px;
+    }
+    .btn-warning-soft:hover:not(:disabled) { background: #fef3c7; }
+    .btn-sm { padding: 5px 10px; font-size: 12.5px; }
+
+    /* Fixed 2-Excel grid */
+    .fixed-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 760px) {
+      .fixed-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Two-column workspace for Customer Text Info + PDF Dropzone */
+    .work-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .work-grid > .card {
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .work-grid > .card > .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    @media (max-width: 960px) {
+      .work-grid { grid-template-columns: 1fr; }
+    }
+
+    .cust-textarea {
+      width: 100%;
+      min-height: 118px;
+      flex: 1;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-muted);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.65;
+      resize: vertical;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .cust-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+    .cust-textarea::placeholder {
+      color: var(--text-muted);
+      opacity: 0.72;
+    }
+    .cust-parsed-preview {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .cust-parsed-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .cust-parsed-key {
+      color: var(--text-muted);
+      font-weight: 600;
+      min-width: 112px;
+      flex-shrink: 0;
+    }
+    .cust-parsed-val {
+      color: var(--text);
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .cust-parsed-val.empty {
+      color: var(--text-muted);
+      font-weight: 400;
+      font-style: italic;
+    }
+
+    .drop-slot {
+      border: 2px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: var(--surface-muted);
+      transition: all 0.16s ease;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .drop-slot:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .drop-slot.drag-over {
+      border-color: var(--primary);
+      background: var(--dropzone-hover);
+      transform: scale(1.01);
+    }
+    .drop-slot.loaded {
+      border-style: solid;
+      border-color: var(--success-border);
+      background: var(--success-soft);
+    }
+    .drop-slot.loaded:hover {
+      border-color: var(--success);
+    }
+    .slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .slot-label {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .slot-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .slot-meta {
+      font-size: 12px;
+      color: var(--success);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .slot-filename {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 210px;
+      color: #065f46;
+      font-weight: 500;
+    }
+
+    /* Main PDF dropzone */
+    .pdf-dropzone {
+      border: 2px dashed var(--dropzone-border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, var(--dropzone-from) 0%, var(--dropzone-to) 100%);
+      padding: 28px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .pdf-dropzone:hover, .pdf-dropzone.drag-over {
+      border-color: var(--primary);
+      background: var(--dropzone-hover);
+      box-shadow: 0 0 0 4px var(--primary-ring);
+    }
+    .pdf-dropzone-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 10px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid var(--primary-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+    .pdf-dropzone h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+    .pdf-dropzone p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* PDF pills list */
+    .pdf-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .pdf-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+    }
+    .pdf-pill .pill-x {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+      padding: 0 2px;
+    }
+    .pdf-pill .pill-x:hover { color: var(--danger); }
+
+    /* Alerts */
+    .alert {
+      padding: 11px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .alert-warning { background: var(--warning-soft); border: 1px solid var(--warning-border); color: #92400e; }
+    .alert-danger  { background: var(--danger-soft); border: 1px solid var(--danger-border); color: #991b1b; }
+    .alert-info    { background: var(--primary-soft); border: 1px solid var(--primary-border); color: var(--primary-hover); }
+
+    /* Invoice metadata form grid */
+    .inv-meta-grid {
+      display: grid;
+      grid-template-columns: 220px 210px 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 1024px) {
+      .inv-meta-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .inv-meta-grid { grid-template-columns: 1fr; }
+    }
+    .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 5px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--surface);
+      font-family: inherit;
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+    .field-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      background: var(--table-head);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+    th.num, td.num { text-align: right; }
+    th.center, td.center { text-align: center; }
+    td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:hover { background: var(--table-hover); }
+    tbody tr.row-warn { background: #fef9ec; }
+    tbody tr.row-warn:hover { background: #fdf1d3; }
+    tfoot td {
+      background: var(--table-foot);
+      font-weight: 700;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: none;
+      padding: 10px;
+    }
+
+    .tbl-input {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      background: transparent;
+    }
+    .tbl-input:hover { border-color: var(--border-strong); background: #fff; }
+    .tbl-input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 2px var(--primary-ring); }
+    .tbl-input.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .tbl-input.sku { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; min-width: 118px; }
+    .tbl-select {
+      padding: 4px 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: #fff;
+      cursor: pointer;
+    }
+    .tbl-select.missing {
+      border-color: var(--warning);
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .prod-name {
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .mono { font-variant-numeric: tabular-nums; }
+
+    /* Action Footer Bar */
+    .export-bar {
+      position: sticky;
+      bottom: 16px;
+      z-index: 25;
+      background: var(--export-bg);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+      margin-top: 20px;
+      transition: background-color 0.25s ease;
+    }
+    .export-stats {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .export-stat-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      display: block;
+      font-variant-numeric: tabular-nums;
+    }
+    .export-stat-val.accent {
+      color: var(--export-accent);
+    }
+    .export-stat-lbl {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .date-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--export-ctrl-bg);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .date-control select, .date-control input {
+      background: var(--export-input-bg);
+      color: #fff;
+      border: 1px solid var(--export-input-border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    /* Customer picker modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 720px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.3);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-search {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-search input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .modal-list {
+      overflow-y: auto;
+      flex: 1;
+      padding: 8px;
+    }
+    .cust-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      margin-bottom: 4px;
+    }
+    .cust-item:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+    }
+    .cust-item-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 2px;
+    }
+    .cust-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      font-size: 12.5px;
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .cust-name { font-weight: 600; font-size: 13.5px; }
+    .cust-addr { font-size: 12px; color: var(--text-muted); }
+
+    /* Global drag overlay */
+    .global-drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--overlay-bg);
+      backdrop-filter: blur(2px);
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .global-drop-overlay.active { display: flex; }
+    .global-drop-box {
+      background: #fff;
+      border: 3px dashed var(--primary);
+      border-radius: 18px;
+      padding: 36px 48px;
+      text-align: center;
+      box-shadow: 0 20px 50px var(--primary-ring);
+    }
+    .global-drop-box h3 { font-size: 18px; color: var(--primary); margin-bottom: 6px; }
+    .global-drop-box p { font-size: 13.5px; color: var(--text-muted); }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      top: 72px;
+      right: 20px;
+      z-index: 110;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      animation: toastIn 0.2s ease;
+    }
+    .toast.success { background: #065f46; }
+    .toast.warning { background: #92400e; }
+    .toast.error   { background: #991b1b; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .hidden { display: none !important; }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="global-drop-overlay" id="globalOverlay">
+  <div class="global-drop-box">
+    <h3>Thả file vào đây</h3>
+    <p>Hỗ trợ thả cùng lúc 2 file Excel cố định (thuế suất, mẫu AMIS) và 1 hoặc nhiều file PDF Phiếu xuất kho</p>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-icon" aria-label="Logo Gấu Trúc">
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+          <!-- Cute Panda Ears -->
+          <circle cx="17" cy="18.5" r="8.5" fill="#333942"/>
+          <circle cx="17.5" cy="19" r="3.8" fill="#4b5461"/>
+          <circle cx="47" cy="18.5" r="8.5" fill="#333942"/>
+          <circle cx="46.5" cy="19" r="3.8" fill="#4b5461"/>
+          <!-- Chubby Round Panda Head -->
+          <ellipse cx="32" cy="36.5" rx="21.5" ry="19" fill="#ffffff" stroke="#333942" stroke-width="2.2"/>
+          <!-- Cute Tilted Eye Patches -->
+          <ellipse cx="23.2" cy="35" rx="5.6" ry="6.7" transform="rotate(-17 23.2 35)" fill="#333942"/>
+          <ellipse cx="40.8" cy="35" rx="5.6" ry="6.7" transform="rotate(17 40.8 35)" fill="#333942"/>
+          <!-- Sparkly Eyes -->
+          <circle cx="24.5" cy="33.4" r="2.2" fill="#ffffff"/>
+          <circle cx="22.1" cy="36.4" r="0.95" fill="#ffffff"/>
+          <circle cx="39.5" cy="33.4" r="2.2" fill="#ffffff"/>
+          <circle cx="41.9" cy="36.4" r="0.95" fill="#ffffff"/>
+          <!-- Rosy Pastel Cheeks -->
+          <ellipse cx="16.8" cy="42" rx="3.8" ry="2.2" fill="#f9a8c9" opacity="0.82"/>
+          <ellipse cx="47.2" cy="42" rx="3.8" ry="2.2" fill="#f9a8c9" opacity="0.82"/>
+          <!-- Little Nose & Happy Smile -->
+          <ellipse cx="32" cy="40.2" rx="3.3" ry="2.2" fill="#333942"/>
+          <path d="M32 42.3v1.6M27.8 44.3c1.2 1.8 3 1.8 4.2 0 1.2 1.8 3 1.8 4.2 0" fill="none" stroke="#333942" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Tạo Hóa Đơn Nháp MISA AMIS</h1>
+        <p>Tự động trích xuất Phiếu xuất kho bán hàng (PDF) &rarr; file Excel mẫu upload AMIS</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="theme-switcher" role="group" aria-label="Chọn giao diện pastel">
+        <span class="theme-switcher-lbl">Theme:</span>
+        <button type="button" class="theme-dot active" data-set-theme="mint" title="Bạc Hà (Mint Pastel)"></button>
+        <button type="button" class="theme-dot" data-set-theme="sky" title="Xanh Biển Nhạt (Sky Mist)"></button>
+        <button type="button" class="theme-dot" data-set-theme="aqua" title="Ngọc Lam (Ice Aqua)"></button>
+        <button type="button" class="theme-dot" data-set-theme="lavender" title="Oải Hương Lạnh (Cool Lavender)"></button>
+        <button type="button" class="theme-dot" data-set-theme="slate" title="Sương Khói (Nordic Mist)"></button>
+      </div>
+      <span id="fixedSummaryBadge" class="badge badge-muted">0/2 file cố định</span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <div id="libErrorBanner" class="alert alert-danger hidden">
+    <span>Không tải được thư viện xử lý PDF/Excel từ CDN. Vui lòng kiểm tra kết nối Internet và tải lại trang.</span>
+  </div>
+
+  <!-- SECTION 1: 2 FIXED EXCEL FILES -->
+  <section class="card" id="fixedSection">
+    <div class="card-header">
+      <div class="card-title">
+        <span>1. Hai file Excel cố định</span>
+        <span class="badge badge-info">Tự động lưu trên trình duyệt</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span style="font-size:12px; color:var(--text-muted);">Mẹo: Có thể kéo thả các file Excel &amp; PDF cùng lúc vào bất kỳ đâu trên trang</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnClearFixed" title="Xóa bộ nhớ 2 file cố định">Xóa đã lưu</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="fixed-grid">
+        <!-- Slot 1: Tax rates -->
+        <div class="drop-slot" id="slotTax" data-role="taxRates">
+          <input type="file" id="inputTax" accept=".xlsx,.xls" />
+          <div class="slot-top">
+            <span class="slot-label">Bảng thuế suất</span>
+            <span class="badge badge-muted" id="badgeTax">Chưa có</span>
+          </div>
+          <div class="slot-hint">File <code>thuế suất.xlsx</code> để VLOOKUP % thuế GTGT theo Mã hàng</div>
+          <div class="slot-meta hidden" id="metaTax">
+            <span class="slot-filename" id="nameTax"></span>
+            <span>Đổi file</span>
+          </div>
+        </div>
+
+        <!-- Slot 2: AMIS template -->
+        <div class="drop-slot" id="slotTemplate" data-role="template">
+          <input type="file" id="inputTemplate" accept=".xlsx" />
+          <div class="slot-top">
+            <span class="slot-label">File mẫu AMIS</span>
+            <span class="badge badge-muted" id="badgeTemplate">Chưa có</span>
+          </div>
+          <div class="slot-hint">File <code>mẫu up amis khách sỉ.xlsx</code> giữ nguyên định dạng &amp; công thức</div>
+          <div class="slot-meta hidden" id="metaTemplate">
+            <span class="slot-filename" id="nameTemplate"></span>
+            <span>Đổi file</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2 & 3: CUSTOMER INFO TEXT INPUT + PDF UPLOAD -->
+  <div class="work-grid">
+    <!-- Customer Info Text Input -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span>2. Thông tin khách hàng</span>
+          <span class="badge badge-muted" id="badgeCustInfo">Chưa nhập</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm hidden" id="btnClearCustInfo">Xóa nhanh</button>
+      </div>
+      <div class="card-body">
+        <textarea
+          id="customerInfoInput"
+          class="cust-textarea"
+          placeholder="Nhập hoặc dán theo mẫu:&#10;Mã số thuế: 1801472574&#10;Tên khách hàng: CÔNG TY TNHH THIẾT BỊ CÔNG NGHỆ AN PHÁT MINH&#10;Địa chỉ: E11 Đường số 56, KDC 586, Phường Hưng Phú, Thành phố Cần Thơ, Việt Nam"
+        ></textarea>
+        <div class="cust-parsed-preview" id="custParsedPreview">
+          <div class="cust-parsed-row">
+            <span class="cust-parsed-key">Mã KH (*) (Cột O):</span>
+            <span class="cust-parsed-val empty" id="previewCustCode">Chưa có</span>
+          </div>
+          <div class="cust-parsed-row">
+            <span class="cust-parsed-key">Tên KH (Cột P):</span>
+            <span class="cust-parsed-val empty" id="previewCustName">Chưa có</span>
+          </div>
+          <div class="cust-parsed-row">
+            <span class="cust-parsed-key">Địa chỉ (Cột R):</span>
+            <span class="cust-parsed-val empty" id="previewCustAddr">Chưa có</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic PDF Upload -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span>3. Phiếu xuất kho bán hàng (PDF)</span>
+          <span class="badge badge-muted" id="badgePdfCount">0 phiếu</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm hidden" id="btnClearPdfs">Xóa tất cả PDF</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="pdf-dropzone" id="pdfDropzone" style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+          <input type="file" id="inputPdf" accept=".pdf,application/pdf" multiple />
+          <div class="pdf-dropzone-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <h2>Kéo thả file PDF Phiếu xuất kho vào đây</h2>
+          <p>Hoặc nhấp để chọn file <code>KT-xxxxxxxxxx.pdf</code> &bull; Hỗ trợ chọn 1 hoặc nhiều phiếu cùng lúc</p>
+        </div>
+        <div class="pdf-pills" id="pdfPills"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- SECTION 3: INVOICES PREVIEW -->
+  <div id="invoicesContainer"></div>
+
+  <!-- STICKY EXPORT BAR -->
+  <div class="export-bar hidden" id="exportBar">
+    <div class="export-stats">
+      <div>
+        <span class="export-stat-lbl">Số đơn / Số dòng</span>
+        <span class="export-stat-val" id="statCounts">0 đơn / 0 dòng</span>
+      </div>
+      <div>
+        <span class="export-stat-lbl">Thành tiền trước thuế</span>
+        <span class="export-stat-val" id="statBeforeTax">0</span>
+      </div>
+      <div>
+        <span class="export-stat-lbl">Tiền thuế GTGT</span>
+        <span class="export-stat-val" id="statTax">0</span>
+      </div>
+      <div>
+        <span class="export-stat-lbl">Tổng TT sau thuế</span>
+        <span class="export-stat-val accent" id="statAfterTax">0</span>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <div class="date-control">
+        <label for="dateMode" style="color:#cbd5e1;">Ngày CT:</label>
+        <select id="dateMode">
+          <option value="today">Hôm nay (=TODAY())</option>
+          <option value="custom">Chọn ngày cố định</option>
+        </select>
+        <input type="date" id="customDateInput" class="hidden" />
+      </div>
+      <button type="button" class="btn btn-success" id="btnExport">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Tải file Excel AMIS (.xlsx)
+      </button>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 0. LIBRARY CHECK & STATE
+  // =========================================================================
+  const libsOk = typeof window.pdfjsLib !== 'undefined' && typeof window.XLSX !== 'undefined' && typeof window.JSZip !== 'undefined';
+  if (!libsOk) {
+    document.getElementById('libErrorBanner').classList.remove('hidden');
+  } else {
+    // When pdf.worker.min.js is loaded via <script>, PDF.js v3 detects globalThis.pdfjsWorker
+    // automatically and avoids cross-origin Worker errors on file:// URLs.
+    if (!window.pdfjsWorker && window.location.protocol !== 'file:') {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  }
+
+  const state = {
+    customerInfo: { raw: '', code: '', name: '', address: '' },
+    taxRates: null,    // { name, count, map: { [SKU_UPPER]: string|number } }
+    template: null,    // { name, buffer: ArrayBuffer, colCount: number }
+    invoices: [],      // [{ id, fileName, orderNo, pdfCustomerName, pdfAddress, pdfTotal, customerCode, customerName, customerAddress, items: [...] }]
+  };
+
+  // =========================================================================
+  // 1. UTILITIES (Vietnamese normalization, rounding, formatting, XML escape)
+  // =========================================================================
+  function showToast(msg, type = 'info') {
+    const wrap = document.getElementById('toastWrap');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s ease';
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
+  }
+
+  function normText(s) {
+    return String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function removeDiacritics(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[đĐ]/g, m => (m === 'đ' ? 'd' : 'D'));
+  }
+
+  function looseName(s) {
+    return removeDiacritics(normText(s))
+      .replace(/\bcty\b/g, 'cong ty')
+      .replace(/\btnhh\s*mtv\b/g, 'tnhh mot thanh vien')
+      .replace(/\bcp\b/g, 'co phan')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function parseViNumber(str) {
+    if (typeof str === 'number') return isFinite(str) ? str : 0;
+    const s = String(str || '').trim().replace(/\s+/g, '');
+    if (!s) return 0;
+    let normalized = s;
+    if (s.includes(',')) {
+      // Vietnamese format: 7.750.000,00 or 2,00
+      normalized = s.replace(/\./g, '').replace(',', '.');
+    } else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
+      // Thousands dot only: 15.500.000
+      normalized = s.replace(/\./g, '');
+    }
+    const n = Number(normalized);
+    return isFinite(n) ? n : 0;
+  }
+
+  function excelRound(num, digits = 0) {
+    if (!isFinite(num)) return 0;
+    const factor = Math.pow(10, digits);
+    return Math.sign(num) * Math.round((Math.abs(num) + Number.EPSILON) * factor) / factor;
+  }
+
+  function fmtInt(n) {
+    if (!isFinite(n)) return '0';
+    return Math.round(n).toLocaleString('vi-VN');
+  }
+
+  function fmtDec(n) {
+    if (!isFinite(n)) return '0';
+    return Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+  }
+
+  function xmlEscape(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function htmlEscape(str) {
+    return xmlEscape(str).replace(/'/g, '&#39;');
+  }
+
+  function jsDateToExcelSerial(dateObj) {
+    // Excel 1900 date system (with Lotus 1-2-3 leap year bug offset = 25569 days from 1970-01-01)
+    const utc = Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+    return Math.floor(utc / 86400000) + 25569;
+  }
+
+  function calcItemValues(item) {
+    const qty = Number(item.qty) || 0;
+    const ttSauThue = Number(item.ttSauThue) || 0;
+    const taxStr = String(item.taxRate ?? '').trim().toUpperCase();
+    const isNumericTax = taxStr !== '' && !isNaN(Number(taxStr));
+    const taxNum = isNumericTax ? Number(taxStr) : null;
+
+    const thanhTien = isNumericTax
+      ? excelRound(ttSauThue / (1 + taxNum / 100), 0)
+      : ttSauThue;
+    const tienThue = ttSauThue - thanhTien;
+    const donGiaSauThue = qty !== 0 ? excelRound(ttSauThue / qty, 0) : 0;
+    const donGia = qty !== 0 ? excelRound(thanhTien / qty, 2) : 0;
+
+    return { qty, ttSauThue, taxStr, isNumericTax, taxNum, thanhTien, tienThue, donGiaSauThue, donGia };
+  }
+
+  // =========================================================================
+  // 2. INDEXEDDB PERSISTENCE FOR THE 3 FIXED EXCEL FILES
+  // =========================================================================
+  const DB_NAME = 'AmisHoaDonNhapDB_v1';
+  const STORE_NAME = 'fixedFiles';
+
+  function openDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbSet(key, value) {
+    try {
+      const db = await openDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(value, key);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (_) { /* ignore storage restrictions */ }
+  }
+
+  async function idbGet(key) {
+    try {
+      const db = await openDb();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function idbClearAll() {
+    try {
+      const db = await openDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (_) { /* ignore */ }
+  }
+
+  // =========================================================================
+  // 3. EXCEL READERS (Tax Rates, AMIS Template) & CUSTOMER TEXT PARSER
+  // =========================================================================
+  function parseCustomerText(rawText) {
+    const raw = String(rawText || '');
+    const result = { raw, code: '', name: '', address: '' };
+    const lines = raw.split(/\r?\n/);
+    let lastField = null;
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+
+      const colonIdx = trimmed.indexOf(':');
+      if (colonIdx !== -1) {
+        const key = removeDiacritics(trimmed.slice(0, colonIdx)).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+        const val = trimmed.slice(colonIdx + 1).trim();
+
+        if (/^(ma so thue|mst|ma khach hang|ma kh)$/.test(key) || key.includes('ma so thue') || key.includes('ma khach hang')) {
+          result.code = val;
+          lastField = 'code';
+          continue;
+        }
+        if (/^(ten khach hang|ten kh|khach hang|ten don vi|ten cong ty)$/.test(key) || key.includes('ten khach hang')) {
+          result.name = val;
+          lastField = 'name';
+          continue;
+        }
+        if (/^(dia chi|dc)$/.test(key) || key.includes('dia chi')) {
+          result.address = val;
+          lastField = 'address';
+          continue;
+        }
+      }
+
+      // Continuation line (e.g., multi-line address or company name)
+      if (lastField) {
+        result[lastField] = (result[lastField] ? result[lastField] + ' ' : '') + trimmed;
+      }
+    }
+
+    return result;
+  }
+
+  function parseTaxWorkbook(wb, fileName) {
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
+
+    let headerIdx = 0;
+    let colSku = 0, colTax = 1;
+    for (let i = 0; i < Math.min(aoa.length, 10); i++) {
+      const row = aoa[i].map(c => normText(c));
+      const idxSku = row.findIndex(c => c.includes('mã hàng') || c.includes('sku'));
+      const idxTax = row.findIndex(c => c.includes('thuế suất') || c.includes('gtgt'));
+      if (idxSku !== -1 && idxTax !== -1) {
+        headerIdx = i;
+        colSku = idxSku;
+        colTax = idxTax;
+        break;
+      }
+    }
+
+    const map = {};
+    let count = 0;
+    for (let i = headerIdx + 1; i < aoa.length; i++) {
+      const r = aoa[i];
+      const sku = String(r[colSku] ?? '').trim().toUpperCase();
+      if (!sku) continue;
+      let val = String(r[colTax] ?? '').trim().toUpperCase().replace(/%$/, '');
+      map[sku] = val;
+      count++;
+    }
+    return { name: fileName, count, map };
+  }
+
+  async function validateTemplateBuffer(arrayBuffer, fileName) {
+    const zip = await JSZip.loadAsync(arrayBuffer);
+    const sheetFile = zip.file('xl/worksheets/sheet1.xml');
+    if (!sheetFile) throw new Error('File mẫu AMIS không hợp lệ (không tìm thấy sheet1.xml)');
+    const xmlStr = await sheetFile.async('string');
+    if (!xmlStr.includes('r="3"')) {
+      throw new Error('File mẫu AMIS cần có dòng mẫu số 3 (Row 3) chứa công thức sẵn.');
+    }
+    return { name: fileName, buffer: arrayBuffer, colCount: 61 };
+  }
+
+  function detectExcelRole(wb, fileName) {
+    const sheetNames = wb.SheetNames.map(s => s.toLowerCase());
+    if (sheetNames.includes('amis')) return 'template';
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const preview = XLSX.utils.sheet_to_json(sheet, { header: 1, range: 0, defval: '' }).slice(0, 5);
+    const flat = preview.flat().map(c => normText(c)).join(' | ');
+    if (flat.includes('hình thức bán hàng') && flat.includes('tt sau thuế')) return 'template';
+    if (flat.includes('thuế suất') && (flat.includes('mã hàng') || flat.includes('sku'))) return 'taxRates';
+
+    // Filename fallback
+    const fn = removeDiacritics(fileName).toLowerCase();
+    if (fn.includes('amis') || fn.includes('mau')) return 'template';
+    if (fn.includes('thue')) return 'taxRates';
+    return null;
+  }
+
+  // =========================================================================
+  // 4. TAX RATE LOOKUP
+  // =========================================================================
+  function lookupTaxRate(sku) {
+    if (!state.taxRates || !state.taxRates.map) return { taxRate: '', missing: false, noList: true };
+    const key = String(sku || '').trim().toUpperCase();
+    if (!key) return { taxRate: '', missing: true, noList: false };
+    if (Object.prototype.hasOwnProperty.call(state.taxRates.map, key)) {
+      return { taxRate: state.taxRates.map[key], missing: false, noList: false };
+    }
+    return { taxRate: '', missing: true, noList: false };
+  }
+
+  // =========================================================================
+  // 5. PDF PARSER (Coordinate-based, Multi-page safe)
+  // =========================================================================
+  function groupItemsIntoLines(items, yTol = 3.6) {
+    const sorted = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
+    const lines = [];
+    for (const it of sorted) {
+      const last = lines[lines.length - 1];
+      if (!last || Math.abs(last.y - it.y) > yTol) {
+        lines.push({ y: it.y, items: [it] });
+      } else {
+        last.items.push(it);
+      }
+    }
+    for (const ln of lines) {
+      ln.items.sort((a, b) => a.x - b.x);
+      ln.text = joinLineItems(ln.items);
+    }
+    return lines;
+  }
+
+  function joinLineItems(items) {
+    let out = '';
+    let prevEnd = null;
+    for (const it of items) {
+      const s = it.str;
+      if (!s) continue;
+      if (prevEnd !== null && it.x - prevEnd > 1.5 && !out.endsWith(' ') && !s.startsWith(' ')) {
+        out += ' ';
+      }
+      out += s;
+      prevEnd = it.x + it.w;
+    }
+    return out.replace(/\s+/g, ' ').trim();
+  }
+
+  async function parseDeliveryNotePdf(arrayBuffer, fileName) {
+    const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const pages = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const viewport = page.getViewport({ scale: 1 });
+      const content = await page.getTextContent();
+      const items = [];
+      for (const item of content.items) {
+        if (!item.str || !item.str.trim()) continue;
+        const x = item.transform[4];
+        const y = viewport.height - item.transform[5];
+        const w = item.width || 0;
+        const h = item.height || Math.abs(item.transform[3]) || 9;
+        items.push({ page: p, x, y, w, h, str: item.str });
+      }
+      pages.push({ pageNum: p, width: viewport.width, height: viewport.height, items, lines: groupItemsIntoLines(items) });
+    }
+
+    // --- A. Extract Header Metadata from Page 1 ---
+    const p1Lines = pages[0].lines;
+    const fullHeaderText = p1Lines.slice(0, 25).map(l => l.text).join('\n');
+
+    // Order Number (13 chars KT-YYxxxxxxxx, fallback to any Số: xxx or filename)
+    let orderNo = '';
+    const ktMatch = fullHeaderText.match(/\b(KT-\d{10})\b/i);
+    if (ktMatch) {
+      orderNo = ktMatch[1].toUpperCase();
+    } else {
+      const soMatch = fullHeaderText.match(/Số\s*:\s*([A-Z0-9_-]{6,24})/i);
+      if (soMatch) orderNo = soMatch[1].trim();
+      else {
+        const fnMatch = fileName.match(/(KT-\d{10})/i);
+        orderNo = fnMatch ? fnMatch[1].toUpperCase() : fileName.replace(/\.pdf$/i, '');
+      }
+    }
+
+    // Customer Name: on line with "Khách hàng:", right of label and left of "Nhân viên bán hàng:"
+    let pdfCustomerName = '';
+    let pdfAddress = '';
+    const khLineIdx = p1Lines.findIndex(l => /Khách\s+hàng\s*:/i.test(l.text));
+    if (khLineIdx !== -1) {
+      const khLine = p1Lines[khLineIdx];
+      const nvItem = khLine.items.find(it => /Nhân/i.test(it.str) && it.x > 250);
+      const maxX = nvItem ? nvItem.x - 4 : pages[0].width * 0.62;
+      const leftText = joinLineItems(khLine.items.filter(it => it.x < maxX));
+      pdfCustomerName = leftText.replace(/^.*?Khách\s+hàng\s*:\s*/i, '').trim();
+
+      // Check wrapped customer name lines immediately below before Điện thoại / Địa chỉ
+      for (let j = khLineIdx + 1; j < Math.min(p1Lines.length, khLineIdx + 4); j++) {
+        const nextLeft = joinLineItems(p1Lines[j].items.filter(it => it.x < maxX));
+        if (!nextLeft || /^(Điện\s+thoại|Địa\s+chỉ|Ghi\s+chú|Hạn\s+thanh|STT)/i.test(nextLeft)) break;
+        pdfCustomerName += ' ' + nextLeft;
+      }
+    }
+
+    const dcLineIdx = p1Lines.findIndex(l => /Địa\s+chỉ\s*:/i.test(l.text));
+    if (dcLineIdx !== -1) {
+      const dcLine = p1Lines[dcLineIdx];
+      const rightCol = dcLine.items.find(it => /Thu\s*ngân|Nhân/i.test(it.str) && it.x > 250);
+      const maxX = rightCol ? rightCol.x - 4 : pages[0].width;
+      const leftText = joinLineItems(dcLine.items.filter(it => it.x < maxX));
+      pdfAddress = leftText.replace(/^.*?Địa\s+chỉ\s*:\s*/i, '').trim();
+    }
+
+    // --- B. Detect Table Columns & Parse Line Items Across All Pages ---
+    let colBounds = null;
+    let tableStarted = false;
+    let tableEnded = false;
+    let pdfTotal = null;
+    const rawItems = [];
+
+    for (const pg of pages) {
+      if (tableEnded) break;
+      const lines = pg.lines;
+
+      // Detect table header on this page (may repeat on page 2+)
+      let startIdx = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const t = lines[i].text;
+        if (/\bSTT\b/.test(t) && /Mã\s*hàng/i.test(t) && /\bSL\b/.test(t)) {
+          startIdx = i + 1;
+          tableStarted = true;
+          if (!colBounds) {
+            colBounds = computeColumnBounds(lines[i], lines.slice(i + 1), pg.width);
+          }
+          break;
+        }
+      }
+      if (!tableStarted || !colBounds) continue;
+
+      // Skip "tiền" second line of two-line "Thành\ntiền" header
+      while (startIdx < lines.length && /^tiền$/i.test(lines[startIdx].text.trim())) {
+        startIdx++;
+      }
+
+      // Separate table lines from footer
+      const bodyLines = [];
+      for (let i = startIdx; i < lines.length; i++) {
+        const ln = lines[i];
+        const t = ln.text.trim();
+        if (/^(Tiền\s+hàng|Tổng\s+thanh\s+toán|Cộng\s+tiền|Công\s+nợ|NV\s+Bán\s+hàng)/i.test(t)) {
+          // Extract PDF Tiền hàng / Tổng thanh toán for cross-check
+          for (let f = i; f < Math.min(lines.length, i + 6); f++) {
+            const ft = lines[f].text;
+            const mTienHang = ft.match(/Tiền\s+hàng\s+([\d.,]+)/i);
+            if (mTienHang && pdfTotal === null) pdfTotal = parseViNumber(mTienHang[1]);
+            const mTong = ft.match(/Tổng\s+thanh\s+toán\s+([\d.,]+)/i);
+            if (mTong && pdfTotal === null) pdfTotal = parseViNumber(mTong[1]);
+          }
+          tableEnded = true;
+          break;
+        }
+        bodyLines.push(ln);
+      }
+
+      // Identify anchor lines (lines with STT integer + SL + Thành tiền)
+      const anchorIndices = [];
+      for (let i = 0; i < bodyLines.length; i++) {
+        const ln = bodyLines[i];
+        const sttStr = joinLineItems(ln.items.filter(it => it.x < colBounds.bSTT_Ma)).trim();
+        const slStr = joinLineItems(ln.items.filter(it => it.x >= colBounds.bDVT_SL && it.x < colBounds.bSL_DG)).trim();
+        const amtStr = joinLineItems(ln.items.filter(it => it.x >= colBounds.bDG_TT)).trim();
+        if (/^\d{1,4}$/.test(sttStr) && slStr && amtStr) {
+          anchorIndices.push(i);
+        }
+      }
+
+      // Extract each item row and attach wrapped Tên hàng hóa lines closest to it
+      const pageItems = anchorIndices.map((lineIdx) => {
+        const ln = bodyLines[lineIdx];
+        const stt = Number(joinLineItems(ln.items.filter(it => it.x < colBounds.bSTT_Ma)).trim());
+        const sku = joinLineItems(ln.items.filter(it => it.x >= colBounds.bSTT_Ma && it.x < colBounds.bMa_Ten)).trim();
+        const inlineName = joinLineItems(ln.items.filter(it => it.x >= colBounds.bMa_Ten && it.x < colBounds.bTen_DVT)).trim();
+        const unit = joinLineItems(ln.items.filter(it => it.x >= colBounds.bTen_DVT && it.x < colBounds.bDVT_SL)).trim();
+        const slStr = joinLineItems(ln.items.filter(it => it.x >= colBounds.bDVT_SL && it.x < colBounds.bSL_DG)).trim();
+        const dgStr = joinLineItems(ln.items.filter(it => it.x >= colBounds.bSL_DG && it.x < colBounds.bDG_TT)).trim();
+        const amtStr = joinLineItems(ln.items.filter(it => it.x >= colBounds.bDG_TT)).trim();
+
+        return {
+          _y: ln.y,
+          _lineIdx: lineIdx,
+          _nameParts: inlineName ? [{ y: ln.y, text: inlineName }] : [],
+          stt,
+          sku,
+          unit,
+          qty: parseViNumber(slStr),
+          pdfUnitPrice: parseViNumber(dgStr),
+          ttSauThue: parseViNumber(amtStr),
+        };
+      });
+
+      // Attach wrapped description lines (and any wrapped SKU continuation if ever present)
+      const anchorSet = new Set(anchorIndices);
+      for (let i = 0; i < bodyLines.length; i++) {
+        if (anchorSet.has(i) || pageItems.length === 0) continue;
+        const ln = bodyLines[i];
+        const descText = joinLineItems(ln.items.filter(it => it.x >= colBounds.bMa_Ten && it.x < colBounds.bTen_DVT)).trim();
+        const extraSku = joinLineItems(ln.items.filter(it => it.x >= colBounds.bSTT_Ma && it.x < colBounds.bMa_Ten)).trim();
+        if (!descText && !extraSku) continue;
+
+        // Find closest anchor item by Y distance
+        let bestItem = null;
+        let bestDist = Infinity;
+        for (const item of pageItems) {
+          const dist = Math.abs(ln.y - item._y);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestItem = item;
+          }
+        }
+        if (bestItem && bestDist <= 28) {
+          if (descText) bestItem._nameParts.push({ y: ln.y, text: descText });
+          if (extraSku && !/^\d+$/.test(extraSku)) {
+            bestItem.sku = (bestItem.sku + extraSku).trim();
+          }
+        }
+      }
+
+      for (const item of pageItems) {
+        item._nameParts.sort((a, b) => a.y - b.y);
+        const prodName = item._nameParts.map(p => p.text).join(' ').replace(/\s+/g, ' ').trim();
+        const taxInfo = lookupTaxRate(item.sku);
+        rawItems.push({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          stt: item.stt,
+          sku: item.sku,
+          prodName,
+          unit: item.unit,
+          qty: item.qty,
+          ttSauThue: item.ttSauThue,
+          taxRate: taxInfo.taxRate,
+          taxMissing: taxInfo.missing,
+        });
+      }
+    }
+
+    const ci = state.customerInfo;
+
+    return {
+      id: `inv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      fileName,
+      orderNo,
+      pdfCustomerName,
+      pdfAddress,
+      pdfTotal,
+      customerCode: ci.code || '',
+      customerName: ci.name || pdfCustomerName || '',
+      customerAddress: ci.address || pdfAddress || '',
+      items: rawItems,
+    };
+  }
+
+  function computeColumnBounds(headerLine, subsequentLines, pageWidth) {
+    const items = headerLine.items;
+    const find = (re) => items.find(it => re.test(it.str));
+    const itSTT = find(/^STT$/i);
+    const itMa = find(/^Mã/i);
+    const itDVT = find(/^ĐVT$/i);
+    const itSL = find(/^SL$/i);
+    // Note: PDF may use U+00D0 (Ð) or U+0110 (Đ)
+    const itDG = find(/^[ĐÐ]ơn/i) || find(/giá/i);
+    const itTT = find(/Thành/i);
+
+    const sttRight = itSTT ? itSTT.x + itSTT.w : 43;
+    const maLeft = itMa ? itMa.x : 68;
+    const dvtLeft = itDVT ? itDVT.x : 412;
+    const dvtRight = itDVT ? itDVT.x + itDVT.w : 430;
+    const slLeft = itSL ? itSL.x : 445;
+    const slRight = itSL ? itSL.x + itSL.w : 455;
+    const dgLeft = itDG ? itDG.x : 480;
+    const itGia = find(/^giá$/i);
+    const dgRight = itGia ? itGia.x + itGia.w : (itDG ? itDG.x + itDG.w + 15 : 508);
+    const ttLeft = itTT ? itTT.x : 537;
+
+    const bSTT_Ma = Math.min((sttRight + maLeft) / 2, maLeft - 14);
+    const bTen_DVT = dvtLeft - 8;
+    const bDVT_SL = (dvtRight + slLeft) / 2;
+    const bSL_DG = (slRight + dgLeft) / 2;
+    const bDG_TT = (dgRight + ttLeft) / 2;
+
+    // Dynamically detect where Tên hàng hóa starts (left edge of description column)
+    // Look at wrapped description lines OR second token after STT on single-line rows
+    const tenStarts = [];
+    for (const ln of subsequentLines.slice(0, 40)) {
+      if (/^(Tiền\s+hàng|Tổng\s+thanh\s+toán)/i.test(ln.text)) break;
+      const hasStt = ln.items.some(it => it.x < bSTT_Ma && /^\d{1,4}$/.test(it.str.trim()));
+      const hasAmt = ln.items.some(it => it.x >= bDG_TT);
+      if (!hasStt && !hasAmt && ln.items.length > 0) {
+        const firstX = ln.items[0].x;
+        if (firstX > 90 && firstX < bTen_DVT - 20) tenStarts.push(firstX);
+      } else if (hasStt && hasAmt) {
+        const midItems = ln.items.filter(it => it.x >= bSTT_Ma && it.x < bTen_DVT);
+        if (midItems.length >= 2) {
+          // Gap between SKU token and product name token
+          for (let k = 1; k < midItems.length; k++) {
+            const gap = midItems[k].x - (midItems[k - 1].x + midItems[k - 1].w);
+            if (gap > 8 && midItems[k].x > 100) {
+              tenStarts.push(midItems[k].x);
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    let bMa_Ten = 122;
+    if (tenStarts.length > 0) {
+      tenStarts.sort((a, b) => a - b);
+      // Use 25th percentile / near-min so outlier indented lines don't shift it right
+      const xTenLeft = tenStarts[Math.floor(tenStarts.length * 0.2)];
+      bMa_Ten = xTenLeft - 4;
+    }
+
+    return { bSTT_Ma, bMa_Ten, bTen_DVT, bDVT_SL, bSL_DG, bDG_TT, pageWidth };
+  }
+
+  // =========================================================================
+  // 6. LOSSLESS AMIS EXCEL GENERATOR (Preserves 100% styles, widths, validations)
+  // =========================================================================
+  async function generateAmisXlsx() {
+    if (!state.template || !state.template.buffer) {
+      throw new Error('Vui lòng tải lên File mẫu AMIS (mẫu up amis khách sỉ.xlsx) trước khi xuất.');
+    }
+
+    // Flatten all invoice rows
+    const flatRows = [];
+    for (const inv of state.invoices) {
+      for (const item of inv.items) {
+        flatRows.push({ inv, item, calc: calcItemValues(item) });
+      }
+    }
+    if (flatRows.length === 0) {
+      throw new Error('Chưa có dòng hàng hóa nào để xuất.');
+    }
+
+    // Date config
+    const dateMode = document.getElementById('dateMode').value;
+    const customDateVal = document.getElementById('customDateInput').value;
+    const useTodayFormula = dateMode === 'today' || !customDateVal;
+    const dateObj = useTodayFormula ? new Date() : new Date(customDateVal + 'T00:00:00');
+    const dateSerial = jsDateToExcelSerial(dateObj);
+
+    const zip = await JSZip.loadAsync(state.template.buffer.slice(0));
+    const sheetXml = await zip.file('xl/worksheets/sheet1.xml').async('string');
+    const ssXml = await zip.file('xl/sharedStrings.xml').async('string');
+
+    // Parse existing sharedStrings.xml cleanly
+    const parser = new DOMParser();
+    const ssDoc = parser.parseFromString(ssXml, 'application/xml');
+    const sstEl = ssDoc.documentElement;
+    const siNodes = Array.from(sstEl.getElementsByTagName('si'));
+    const ssList = siNodes.map(si => {
+      const ts = Array.from(si.getElementsByTagName('t'));
+      return ts.map(t => t.textContent || '').join('');
+    });
+    const ssMap = new Map();
+    ssList.forEach((s, idx) => { if (!ssMap.has(s)) ssMap.set(s, idx); });
+
+    function getSharedStringIdx(str) {
+      const s = String(str ?? '');
+      if (ssMap.has(s)) return ssMap.get(s);
+      const idx = ssList.length;
+      ssList.push(s);
+      ssMap.set(s, idx);
+      return idx;
+    }
+
+    // Parse Row 3 template from sheet1.xml to inherit fixed defaults & exact cell styles
+    const shDoc = parser.parseFromString(sheetXml, 'application/xml');
+    const rowNodes = Array.from(shDoc.getElementsByTagName('row'));
+    const row3Node = rowNodes.find(r => r.getAttribute('r') === '3');
+    if (!row3Node) throw new Error('Không tìm thấy dòng 3 trong file mẫu AMIS.');
+
+    const templateCells = [];
+    for (const c of Array.from(row3Node.getElementsByTagName('c'))) {
+      const ref = c.getAttribute('r') || '';
+      const col = ref.replace(/\d+$/, '');
+      const style = c.getAttribute('s');
+      const t = c.getAttribute('t');
+      const vNode = c.getElementsByTagName('v')[0];
+      const fNode = c.getElementsByTagName('f')[0];
+      templateCells.push({
+        col,
+        style,
+        t,
+        v: vNode ? vNode.textContent : null,
+        f: fNode ? fNode.textContent : null,
+      });
+    }
+
+    function colToNum(col) {
+      let n = 0;
+      for (let i = 0; i < col.length; i++) n = n * 26 + (col.charCodeAt(i) - 64);
+      return n;
+    }
+
+    const row3Spans = row3Node.getAttribute('spans') || '1:61';
+    const dynamicCols = new Set(['G', 'H', 'I', 'J', 'O', 'P', 'R', 'Y', 'AB', 'AC', 'AE', 'AL', 'AM', 'AN', 'AO', 'AP', 'AX', 'AZ']);
+    const presentCols = new Set(templateCells.map(tc => tc.col));
+    for (const dcol of dynamicCols) {
+      if (!presentCols.has(dcol)) {
+        templateCells.push({ col: dcol, style: null, t: null, v: null, f: null });
+      }
+    }
+    templateCells.sort((a, b) => colToNum(a.col) - colToNum(b.col));
+
+    // Build all output rows XML (r = 3 .. 3 + flatRows.length - 1)
+    let totalQty = 0;
+    let totalTTSauThue = 0;
+    let totalTienThue = 0;
+    const uniqueOrders = new Set();
+
+    const rowsXmlArr = [];
+    for (let i = 0; i < flatRows.length; i++) {
+      const r = 3 + i;
+      const { inv, item, calc } = flatRows[i];
+      totalQty += calc.qty;
+      totalTTSauThue += calc.ttSauThue;
+      totalTienThue += calc.tienThue;
+      uniqueOrders.add('BH' + inv.orderNo);
+
+      const cellXmls = [];
+      for (const tc of templateCells) {
+        const col = tc.col;
+        const sAttr = tc.style ? ` s="${tc.style}"` : '';
+
+        if (!dynamicCols.has(col)) {
+          // Copy fixed template cell verbatim (updating row number)
+          if (tc.f !== null) {
+            const adjFormula = tc.f.replace(/([A-Z]+)3\b/g, `$1${r}`);
+            const tAttr = tc.t ? ` t="${tc.t}"` : '';
+            cellXmls.push(`<c r="${col}${r}"${sAttr}${tAttr}><f>${xmlEscape(adjFormula)}</f>${tc.v !== null ? `<v>${xmlEscape(tc.v)}</v>` : ''}</c>`);
+          } else if (tc.v !== null) {
+            const tAttr = tc.t ? ` t="${tc.t}"` : '';
+            cellXmls.push(`<c r="${col}${r}"${sAttr}${tAttr}><v>${xmlEscape(tc.v)}</v></c>`);
+          } else {
+            cellXmls.push(`<c r="${col}${r}"${sAttr}/>`);
+          }
+          continue;
+        }
+
+        // Dynamic cells matching exact template rules
+        switch (col) {
+          case 'G':
+          case 'H':
+            if (useTodayFormula) {
+              cellXmls.push(`<c r="${col}${r}"${sAttr}><f ca="1">TODAY()</f><v>${dateSerial}</v></c>`);
+            } else {
+              cellXmls.push(`<c r="${col}${r}"${sAttr}><v>${dateSerial}</v></c>`);
+            }
+            break;
+
+          case 'I': {
+            const val = 'BH' + inv.orderNo;
+            cellXmls.push(`<c r="I${r}"${sAttr} t="str"><f>"BH"&amp;Y${r}</f><v>${xmlEscape(val)}</v></c>`);
+            break;
+          }
+
+          case 'J': {
+            const val = 'XK' + inv.orderNo;
+            cellXmls.push(`<c r="J${r}"${sAttr} t="str"><f>"XK"&amp;Y${r}</f><v>${xmlEscape(val)}</v></c>`);
+            break;
+          }
+
+          case 'O': {
+            const code = String(inv.customerCode || '').trim();
+            if (code) {
+              cellXmls.push(`<c r="O${r}"${sAttr} t="s"><v>${getSharedStringIdx(code)}</v></c>`);
+            } else {
+              cellXmls.push(`<c r="O${r}"${sAttr}/>`);
+            }
+            break;
+          }
+
+          case 'P': {
+            const name = String(inv.customerName || '').trim();
+            if (name) {
+              cellXmls.push(`<c r="P${r}"${sAttr} t="s"><v>${getSharedStringIdx(name)}</v></c>`);
+            } else {
+              cellXmls.push(`<c r="P${r}"${sAttr}/>`);
+            }
+            break;
+          }
+
+          case 'R': {
+            const addr = String(inv.customerAddress || '').trim();
+            if (addr) {
+              cellXmls.push(`<c r="R${r}"${sAttr} t="s"><v>${getSharedStringIdx(addr)}</v></c>`);
+            } else {
+              cellXmls.push(`<c r="R${r}"${sAttr}/>`);
+            }
+            break;
+          }
+
+          case 'Y': {
+            const ord = String(inv.orderNo || '').trim();
+            if (ord) {
+              cellXmls.push(`<c r="Y${r}"${sAttr} t="s"><v>${getSharedStringIdx(ord)}</v></c>`);
+            } else {
+              cellXmls.push(`<c r="Y${r}"${sAttr}/>`);
+            }
+            break;
+          }
+
+          case 'AB': {
+            const val = 'Bán hàng ' + String(inv.customerName || '').trim();
+            cellXmls.push(`<c r="AB${r}"${sAttr} t="str"><f>"Bán hàng "&amp;P${r}</f><v>${xmlEscape(val)}</v></c>`);
+            break;
+          }
+
+          case 'AC': {
+            const val = 'Xuất kho bán hàng ' + String(inv.customerName || '').trim();
+            cellXmls.push(`<c r="AC${r}"${sAttr} t="str"><f>"Xuất kho bán hàng "&amp;P${r}</f><v>${xmlEscape(val)}</v></c>`);
+            break;
+          }
+
+          case 'AE': {
+            const sku = String(item.sku || '').trim();
+            if (sku) {
+              cellXmls.push(`<c r="AE${r}"${sAttr} t="s"><v>${getSharedStringIdx(sku)}</v></c>`);
+            } else {
+              cellXmls.push(`<c r="AE${r}"${sAttr}/>`);
+            }
+            break;
+          }
+
+          case 'AL':
+            cellXmls.push(`<c r="AL${r}"${sAttr}><v>${calc.qty}</v></c>`);
+            break;
+
+          case 'AM': {
+            const f = calc.qty === 0 ? `IFERROR(ROUND(AP${r}/AL${r},0),0)` : `ROUND(AP${r}/AL${r},0)`;
+            cellXmls.push(`<c r="AM${r}"${sAttr}><f>${f}</f><v>${calc.donGiaSauThue}</v></c>`);
+            break;
+          }
+
+          case 'AN': {
+            const f = calc.qty === 0 ? `IFERROR(ROUND(AO${r}/AL${r},2),0)` : `ROUND(AO${r}/AL${r},2)`;
+            cellXmls.push(`<c r="AN${r}"${sAttr}><f>${f}</f><v>${calc.donGia}</v></c>`);
+            break;
+          }
+
+          case 'AO': {
+            // IFERROR keeps exact ROUND(AP/(1+AX/100),0) for numeric VAT (8,10,0,5)
+            // and safely falls back to AP for KCT/KKKNT/empty instead of #VALUE!
+            const f = `IFERROR(ROUND(AP${r}/(1+AX${r}/100),0),AP${r})`;
+            cellXmls.push(`<c r="AO${r}"${sAttr}><f>${f}</f><v>${calc.thanhTien}</v></c>`);
+            break;
+          }
+
+          case 'AP':
+            cellXmls.push(`<c r="AP${r}"${sAttr}><v>${calc.ttSauThue}</v></c>`);
+            break;
+
+          case 'AX':
+            if (calc.isNumericTax) {
+              cellXmls.push(`<c r="AX${r}"${sAttr}><v>${calc.taxNum}</v></c>`);
+            } else if (calc.taxStr) {
+              cellXmls.push(`<c r="AX${r}"${sAttr} t="s"><v>${getSharedStringIdx(calc.taxStr)}</v></c>`);
+            } else {
+              cellXmls.push(`<c r="AX${r}"${sAttr}/>`);
+            }
+            break;
+
+          case 'AZ':
+            cellXmls.push(`<c r="AZ${r}"${sAttr}><f>AP${r}-AO${r}</f><v>${calc.tienThue}</v></c>`);
+            break;
+        }
+      }
+
+      rowsXmlArr.push(`<row r="${r}" spans="${row3Spans}" x14ac:dyDescent="0.25">${cellXmls.join('')}</row>`);
+    }
+
+    const lastRow = 2 + flatRows.length;
+    const subtotalEnd = Math.max(992, lastRow);
+    const ba1Val = excelRound(totalTienThue - (totalTTSauThue / 1.08 * 0.08), 2);
+
+    // Update sheet1.xml surgically: keep Row 1 (updating summary formulas & cached vals), Row 2, styles, cols, validations!
+    let newSheetXml = sheetXml;
+
+    // 1. Update dimension ref
+    newSheetXml = newSheetXml.replace(
+      /<dimension ref="A1:([A-Z]+)\d+"\/>/,
+      `<dimension ref="A1:$1${lastRow}"/>`
+    );
+
+    // 2. Update Row 1 summary formulas & cached values
+    newSheetXml = newSheetXml.replace(
+      /(<c r="I1"[^>]*><f>)[^<]*(<\/f><v>)[^<]*(<\/v><\/c>)/,
+      `$1COUNTA(_xlfn.UNIQUE(I3:I${lastRow}))$2${uniqueOrders.size}$3`
+    );
+    newSheetXml = newSheetXml.replace(
+      /(<c r="AL1"[^>]*><f>)[^<]*(<\/f><v>)[^<]*(<\/v><\/c>)/,
+      `$1SUBTOTAL(109,AL3:AL${subtotalEnd})$2${totalQty}$3`
+    );
+    newSheetXml = newSheetXml.replace(
+      /(<c r="AP1"[^>]*><f>)[^<]*(<\/f><v>)[^<]*(<\/v><\/c>)/,
+      `$1SUBTOTAL(109,AP3:AP${subtotalEnd})$2${totalTTSauThue}$3`
+    );
+    newSheetXml = newSheetXml.replace(
+      /(<c r="AZ1"[^>]*><f>)[^<]*(<\/f><v>)[^<]*(<\/v><\/c>)/,
+      `$1SUBTOTAL(109,AZ3:AZ${subtotalEnd})$2${totalTienThue}$3`
+    );
+    newSheetXml = newSheetXml.replace(
+      /(<c r="BA1"[^>]*><f>)[^<]*(<\/f><v>)[^<]*(<\/v><\/c>)/,
+      `$1ROUND((AZ1-(AP1/1.08*0.08)),2)$2${ba1Val}$3`
+    );
+
+    // 3. Replace Row 3..end inside <sheetData> with generated rows
+    const row3Start = newSheetXml.indexOf('<row r="3"');
+    const sheetDataEnd = newSheetXml.indexOf('</sheetData>');
+    if (row3Start === -1 || sheetDataEnd === -1) {
+      throw new Error('Cấu trúc sheetData trong file mẫu AMIS không hợp lệ.');
+    }
+    newSheetXml = newSheetXml.slice(0, row3Start) + rowsXmlArr.join('') + newSheetXml.slice(sheetDataEnd);
+
+    // 4. Extend autoFilter & BI3 validation & conditionalFormatting ranges to lastRow
+    newSheetXml = newSheetXml.replace(
+      /(<autoFilter ref="A2:[A-Z]+)\d+(")/,
+      `$1${lastRow}$2`
+    );
+    newSheetXml = newSheetXml.replace(/sqref="BI3"/g, `sqref="BI3:BI${lastRow}"`);
+    newSheetXml = newSheetXml.replace(/sqref="I2:I3"/g, `sqref="I2:I${lastRow}"`);
+    newSheetXml = newSheetXml.replace(/sqref="I3"/g, `sqref="I3:I${lastRow}"`);
+
+    // 5. Rebuild sharedStrings.xml cleanly
+    const newSsItems = ssList.map(str => {
+      const needsPreserve = /^\s|\s$|\n|\r/.test(str);
+      return `<si><t${needsPreserve ? ' xml:space="preserve"' : ''}>${xmlEscape(str)}</t></si>`;
+    }).join('');
+    const newSsXml =
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n` +
+      `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${ssList.length}" uniqueCount="${ssList.length}">${newSsItems}</sst>`;
+
+    zip.file('xl/worksheets/sheet1.xml', newSheetXml);
+    zip.file('xl/sharedStrings.xml', newSsXml);
+
+    // 6. Remove stale calcChain.xml so Excel rebuilds formulas cleanly without any warning
+    if (zip.file('xl/calcChain.xml')) {
+      zip.remove('xl/calcChain.xml');
+      const ctFile = zip.file('[Content_Types].xml');
+      if (ctFile) {
+        const ctXml = (await ctFile.async('string')).replace(/<Override[^>]*calcChain\.xml"[^>]*\/>/g, '');
+        zip.file('[Content_Types].xml', ctXml);
+      }
+      const relsFile = zip.file('xl/_rels/workbook.xml.rels');
+      if (relsFile) {
+        const relsXml = (await relsFile.async('string')).replace(/<Relationship[^>]*calcChain\.xml"[^>]*\/>/g, '');
+        zip.file('xl/_rels/workbook.xml.rels', relsXml);
+      }
+    }
+
+    // 7. Mark workbook fullCalcOnLoad="1"
+    const wbFile = zip.file('xl/workbook.xml');
+    if (wbFile) {
+      let wbXml = await wbFile.async('string');
+      if (wbXml.includes('<calcPr ')) {
+        wbXml = wbXml.replace(/<calcPr ([^>]*)\/>/, (m, attrs) =>
+          attrs.includes('fullCalcOnLoad') ? m : `<calcPr ${attrs} fullCalcOnLoad="1"/>`
+        );
+      }
+      zip.file('xl/workbook.xml', wbXml);
+    }
+
+    return await zip.generateAsync({
+      type: 'blob',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+  }
+
+  // =========================================================================
+  // 7. FILE HANDLING & RE-EVALUATION
+  // =========================================================================
+  async function handleFiles(fileList, explicitRole = null) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+
+    for (const file of files) {
+      const lower = file.name.toLowerCase();
+      try {
+        if (lower.endsWith('.pdf')) {
+          const buf = await file.arrayBuffer();
+          const inv = await parseDeliveryNotePdf(buf, file.name);
+          if (inv.items.length === 0) {
+            showToast(`Không đọc được bảng hàng hóa trong "${file.name}".`, 'warning');
+          } else {
+            // Replace if same orderNo + filename already loaded, else append
+            const dupIdx = state.invoices.findIndex(x => x.orderNo === inv.orderNo && x.fileName === inv.fileName);
+            if (dupIdx !== -1) state.invoices[dupIdx] = inv;
+            else state.invoices.push(inv);
+            showToast(`Đã đọc ${inv.orderNo} (${inv.items.length} dòng hàng)`, 'success');
+          }
+        } else if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          let role = detectExcelRole(wb, file.name);
+          if (!role) role = explicitRole;
+          if (!role) {
+            showToast(`Không nhận diện được loại file Excel "${file.name}". Hãy thả đúng ô tương ứng.`, 'warning');
+            continue;
+          }
+
+          if (role === 'taxRates') {
+            const parsed = parseTaxWorkbook(wb, file.name);
+            state.taxRates = parsed;
+            await idbSet('taxRates', parsed);
+            reapplyTaxLookups();
+            showToast(`Đã nạp ${parsed.count.toLocaleString('vi-VN')} mã thuế suất từ "${file.name}"`, 'success');
+          } else if (role === 'template') {
+            const parsed = await validateTemplateBuffer(buf, file.name);
+            state.template = parsed;
+            await idbSet('template', parsed);
+            showToast(`Đã nạp file mẫu AMIS "${file.name}"`, 'success');
+          }
+        } else {
+          showToast(`Định dạng không hỗ trợ: ${file.name}`, 'warning');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(`Lỗi đọc "${file.name}": ${err.message}`, 'error');
+      }
+    }
+
+    renderAll();
+  }
+
+  function applyCustomerInfoToInvoices() {
+    const ci = state.customerInfo;
+    for (const inv of state.invoices) {
+      inv.customerCode = ci.code || '';
+      inv.customerName = ci.name || inv.pdfCustomerName || '';
+      inv.customerAddress = ci.address || inv.pdfAddress || '';
+    }
+  }
+
+  function reapplyTaxLookups() {
+    for (const inv of state.invoices) {
+      for (const item of inv.items) {
+        const info = lookupTaxRate(item.sku);
+        if (!info.noList) {
+          if (item.taxRate === '' || item.taxMissing) {
+            item.taxRate = info.taxRate;
+            item.taxMissing = info.missing;
+          }
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 8. RENDER UI
+  // =========================================================================
+  function renderFixedStatus() {
+    let readyCount = 0;
+
+    // Tax rates
+    const slotT = document.getElementById('slotTax');
+    const badgeT = document.getElementById('badgeTax');
+    const metaT = document.getElementById('metaTax');
+    const nameT = document.getElementById('nameTax');
+    if (state.taxRates) {
+      readyCount++;
+      slotT.classList.add('loaded');
+      badgeT.className = 'badge badge-success';
+      badgeT.textContent = `${state.taxRates.count.toLocaleString('vi-VN')} mã`;
+      nameT.textContent = state.taxRates.name;
+      nameT.title = state.taxRates.name;
+      metaT.classList.remove('hidden');
+    } else {
+      slotT.classList.remove('loaded');
+      badgeT.className = 'badge badge-muted';
+      badgeT.textContent = 'Chưa có';
+      metaT.classList.add('hidden');
+    }
+
+    // Template
+    const slotM = document.getElementById('slotTemplate');
+    const badgeM = document.getElementById('badgeTemplate');
+    const metaM = document.getElementById('metaTemplate');
+    const nameM = document.getElementById('nameTemplate');
+    if (state.template) {
+      readyCount++;
+      slotM.classList.add('loaded');
+      badgeM.className = 'badge badge-success';
+      badgeM.textContent = 'Sẵn sàng';
+      nameM.textContent = state.template.name;
+      nameM.title = state.template.name;
+      metaM.classList.remove('hidden');
+    } else {
+      slotM.classList.remove('loaded');
+      badgeM.className = 'badge badge-muted';
+      badgeM.textContent = 'Chưa có';
+      metaM.classList.add('hidden');
+    }
+
+    const sumBadge = document.getElementById('fixedSummaryBadge');
+    sumBadge.className = readyCount === 2 ? 'badge badge-success' : 'badge badge-warning';
+    sumBadge.textContent = readyCount === 2 ? '2/2 file cố định sẵn sàng' : `${readyCount}/2 file cố định`;
+  }
+
+  function renderCustomerInfoPreview() {
+    const ci = state.customerInfo;
+    const filled = [ci.code, ci.name, ci.address].filter(Boolean).length;
+
+    const badge = document.getElementById('badgeCustInfo');
+    if (filled === 3) {
+      badge.className = 'badge badge-success';
+      badge.textContent = 'Đủ 3/3 thông tin';
+    } else if (filled > 0) {
+      badge.className = 'badge badge-warning';
+      badge.textContent = `Đã nhận ${filled}/3 mục`;
+    } else {
+      badge.className = 'badge badge-muted';
+      badge.textContent = 'Chưa nhập';
+    }
+
+    document.getElementById('btnClearCustInfo').classList.toggle('hidden', !ci.raw.trim());
+
+    const setPreview = (id, val) => {
+      const el = document.getElementById(id);
+      if (val) {
+        el.textContent = val;
+        el.classList.remove('empty');
+      } else {
+        el.textContent = 'Chưa có';
+        el.classList.add('empty');
+      }
+    };
+    setPreview('previewCustCode', ci.code);
+    setPreview('previewCustName', ci.name);
+    setPreview('previewCustAddr', ci.address);
+  }
+
+  function renderPdfPills() {
+    const pills = document.getElementById('pdfPills');
+    const badge = document.getElementById('badgePdfCount');
+    const btnClear = document.getElementById('btnClearPdfs');
+    badge.textContent = `${state.invoices.length} phiếu`;
+    badge.className = state.invoices.length ? 'badge badge-info' : 'badge badge-muted';
+    btnClear.classList.toggle('hidden', state.invoices.length === 0);
+
+    pills.innerHTML = state.invoices.map(inv => `
+      <span class="pdf-pill">
+        <span>${htmlEscape(inv.orderNo)}</span>
+        <span style="color:var(--text-muted); font-weight:500;">(${inv.items.length} SP)</span>
+        <button type="button" class="pill-x" data-remove-inv="${inv.id}" title="Xóa phiếu này">&times;</button>
+      </span>
+    `).join('');
+  }
+
+  function renderInvoices() {
+    const container = document.getElementById('invoicesContainer');
+    if (state.invoices.length === 0) {
+      container.innerHTML = '';
+      renderExportBar();
+      return;
+    }
+
+    container.innerHTML = state.invoices.map((inv) => {
+      let sumQty = 0, sumBefore = 0, sumTax = 0, sumAfter = 0;
+      const missingSkus = [];
+
+      const rowsHtml = inv.items.map((item, idx) => {
+        const c = calcItemValues(item);
+        sumQty += c.qty;
+        sumBefore += c.thanhTien;
+        sumTax += c.tienThue;
+        sumAfter += c.ttSauThue;
+        const isTaxEmpty = c.taxStr === '';
+        if (isTaxEmpty) missingSkus.push(item.sku);
+
+        const taxOptions = ['', '8', '10', '0', '5', 'KCT', 'KKKNT'];
+        if (c.taxStr && !taxOptions.includes(c.taxStr)) taxOptions.push(c.taxStr);
+        const optionsHtml = taxOptions.map(opt => {
+          const label = opt === '' ? '-- Chọn --' : (isNaN(Number(opt)) ? opt : `${opt}%`);
+          return `<option value="${htmlEscape(opt)}" ${c.taxStr === opt ? 'selected' : ''}>${label}</option>`;
+        }).join('');
+
+        return `
+          <tr class="${isTaxEmpty ? 'row-warn' : ''}" data-inv="${inv.id}" data-item="${item.id}">
+            <td class="center" style="color:var(--text-muted);">${idx + 1}</td>
+            <td>
+              <input class="tbl-input sku" data-field="sku" value="${htmlEscape(item.sku)}" />
+            </td>
+            <td>
+              <div class="prod-name" title="${htmlEscape(item.prodName)}">${htmlEscape(item.prodName || '—')}</div>
+            </td>
+            <td class="num" style="width:82px;">
+              <input class="tbl-input num" data-field="qty" type="number" step="any" value="${c.qty}" />
+            </td>
+            <td class="num" style="width:132px;">
+              <input class="tbl-input num" data-field="ttSauThue" type="number" step="1" value="${c.ttSauThue}" />
+            </td>
+            <td class="center" style="width:105px;">
+              <select class="tbl-select ${isTaxEmpty ? 'missing' : ''}" data-field="taxRate">
+                ${optionsHtml}
+              </select>
+            </td>
+            <td class="num mono" data-calc="thanhTien">${fmtInt(c.thanhTien)}</td>
+            <td class="num mono" data-calc="donGia">${fmtDec(c.donGia)}</td>
+            <td class="num mono" data-calc="donGiaSauThue">${fmtInt(c.donGiaSauThue)}</td>
+            <td class="num mono" data-calc="tienThue">${fmtInt(c.tienThue)}</td>
+            <td class="center" style="width:36px;">
+              <button type="button" class="btn btn-ghost" data-del-item="${item.id}" data-inv="${inv.id}" title="Xóa dòng">&times;</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Customer info status badge
+      let custBadge = '';
+      if (inv.customerCode && inv.customerName) {
+        custBadge = `<span class="badge badge-success">Đủ thông tin KH</span>`;
+      } else if (!inv.customerCode) {
+        custBadge = `<span class="badge badge-warning">Chưa có Mã KH / MST</span>`;
+      } else {
+        custBadge = `<span class="badge badge-info">Đã có Mã KH</span>`;
+      }
+
+      // Total cross-check badge
+      let totalBadge = '';
+      if (inv.pdfTotal !== null) {
+        const diff = Math.abs(sumAfter - inv.pdfTotal);
+        if (diff < 1) {
+          totalBadge = `<span class="badge badge-success">Khớp Tiền hàng PDF: ${fmtInt(inv.pdfTotal)} ₫</span>`;
+        } else {
+          totalBadge = `<span class="badge badge-danger">Lệch PDF (${fmtInt(inv.pdfTotal)} ₫ vs ${fmtInt(sumAfter)} ₫)</span>`;
+        }
+      }
+
+      const missingAlertHtml = missingSkus.length > 0 ? `
+        <div class="alert alert-warning">
+          <span>
+            <strong>Chưa có thuế suất (${missingSkus.length} mã):</strong>
+            ${missingSkus.map(s => `<code>${htmlEscape(s)}</code>`).join(', ')}
+            ${!state.taxRates ? ' (chưa tải file thuế suất.xlsx)' : ' không có trong file thuế suất.xlsx'}.
+          </span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-warning-soft" data-fill-tax="8" data-inv="${inv.id}">Điền nhanh 8%</button>
+            <button type="button" class="btn btn-warning-soft" data-fill-tax="10" data-inv="${inv.id}">Điền nhanh 10%</button>
+          </div>
+        </div>
+      ` : '';
+
+      return `
+        <section class="card" data-inv-card="${inv.id}">
+          <div class="card-header">
+            <div class="card-title">
+              <span>Phiếu: <strong>${htmlEscape(inv.orderNo)}</strong></span>
+              <span style="font-size:12px; font-weight:500; color:var(--text-muted);">(${htmlEscape(inv.fileName)})</span>
+              ${custBadge}
+              ${totalBadge}
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button type="button" class="btn btn-ghost btn-sm" data-remove-inv="${inv.id}">Xóa phiếu</button>
+            </div>
+          </div>
+          <div class="card-body">
+            ${missingAlertHtml}
+
+            <div class="inv-meta-grid">
+              <div class="field">
+                <label>Số đơn hàng (Cột Y)</label>
+                <input data-inv-field="orderNo" data-inv="${inv.id}" value="${htmlEscape(inv.orderNo)}" />
+                <div class="field-sub" data-inv-sub="orderNo">CT: <strong>BH${htmlEscape(inv.orderNo)}</strong> &bull; PX: <strong>XK${htmlEscape(inv.orderNo)}</strong></div>
+              </div>
+              <div class="field">
+                <label>Mã khách hàng (*) (Cột O)</label>
+                <input data-inv-field="customerCode" data-inv="${inv.id}" value="${htmlEscape(inv.customerCode)}" placeholder="Nhập MST ở ô Thông tin KH" />
+                <div class="field-sub">PDF: ${htmlEscape(inv.pdfCustomerName || '—')}</div>
+              </div>
+              <div class="field">
+                <label>Tên khách hàng (Cột P)</label>
+                <input data-inv-field="customerName" data-inv="${inv.id}" value="${htmlEscape(inv.customerName)}" />
+                <div class="field-sub" data-inv-sub="customerName">Diễn giải: Bán hàng ${htmlEscape(inv.customerName)}</div>
+              </div>
+              <div class="field">
+                <label>Địa chỉ (Cột R)</label>
+                <input data-inv-field="customerAddress" data-inv="${inv.id}" value="${htmlEscape(inv.customerAddress)}" />
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="center" style="width:42px;">STT</th>
+                    <th>Mã hàng (*)</th>
+                    <th>Tên hàng (từ PDF)</th>
+                    <th class="num">Số lượng</th>
+                    <th class="num">TT sau thuế</th>
+                    <th class="center">% Thuế GTGT</th>
+                    <th class="num">Thành tiền</th>
+                    <th class="num">Đơn giá</th>
+                    <th class="num">ĐG sau thuế</th>
+                    <th class="num">Tiền thuế GTGT</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="3">
+                      <button type="button" class="btn btn-outline btn-sm" data-add-item="${inv.id}">+ Thêm dòng</button>
+                    </td>
+                    <td class="num mono" data-sum="qty">${fmtDec(sumQty)}</td>
+                    <td class="num mono" data-sum="ttSauThue">${fmtInt(sumAfter)}</td>
+                    <td></td>
+                    <td class="num mono" data-sum="thanhTien">${fmtInt(sumBefore)}</td>
+                    <td colspan="2"></td>
+                    <td class="num mono" data-sum="tienThue">${fmtInt(sumTax)}</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+      `;
+    }).join('');
+
+    renderExportBar();
+  }
+
+  function renderExportBar() {
+    const bar = document.getElementById('exportBar');
+    if (state.invoices.length === 0) {
+      bar.classList.add('hidden');
+      return;
+    }
+    bar.classList.remove('hidden');
+
+    let totalRows = 0, sumBefore = 0, sumTax = 0, sumAfter = 0;
+    for (const inv of state.invoices) {
+      for (const item of inv.items) {
+        totalRows++;
+        const c = calcItemValues(item);
+        sumBefore += c.thanhTien;
+        sumTax += c.tienThue;
+        sumAfter += c.ttSauThue;
+      }
+    }
+
+    document.getElementById('statCounts').textContent = `${state.invoices.length} đơn / ${totalRows} dòng`;
+    document.getElementById('statBeforeTax').textContent = `${fmtInt(sumBefore)} ₫`;
+    document.getElementById('statTax').textContent = `${fmtInt(sumTax)} ₫`;
+    document.getElementById('statAfterTax').textContent = `${fmtInt(sumAfter)} ₫`;
+    document.getElementById('btnExport').disabled = !state.template || totalRows === 0;
+  }
+
+  function renderAll() {
+    renderFixedStatus();
+    renderCustomerInfoPreview();
+    renderPdfPills();
+    renderInvoices();
+  }
+
+  // Update a single row's calculated cells in-place without losing input focus
+  function updateRowComputedDom(tr, inv, item) {
+    const c = calcItemValues(item);
+    tr.classList.toggle('row-warn', c.taxStr === '');
+    const sel = tr.querySelector('select[data-field="taxRate"]');
+    if (sel) sel.classList.toggle('missing', c.taxStr === '');
+
+    tr.querySelector('[data-calc="thanhTien"]').textContent = fmtInt(c.thanhTien);
+    tr.querySelector('[data-calc="donGia"]').textContent = fmtDec(c.donGia);
+    tr.querySelector('[data-calc="donGiaSauThue"]').textContent = fmtInt(c.donGiaSauThue);
+    tr.querySelector('[data-calc="tienThue"]').textContent = fmtInt(c.tienThue);
+
+    // Update table footer sums
+    const card = tr.closest('[data-inv-card]');
+    let sQty = 0, sAfter = 0, sBefore = 0, sTax = 0;
+    for (const it of inv.items) {
+      const ci = calcItemValues(it);
+      sQty += ci.qty;
+      sAfter += ci.ttSauThue;
+      sBefore += ci.thanhTien;
+      sTax += ci.tienThue;
+    }
+    card.querySelector('[data-sum="qty"]').textContent = fmtDec(sQty);
+    card.querySelector('[data-sum="ttSauThue"]').textContent = fmtInt(sAfter);
+    card.querySelector('[data-sum="thanhTien"]').textContent = fmtInt(sBefore);
+    card.querySelector('[data-sum="tienThue"]').textContent = fmtInt(sTax);
+
+    renderExportBar();
+  }
+
+  // =========================================================================
+  // 9. EVENT LISTENERS (Drag-and-drop, Customer Text Input, Inline edits, Export)
+  // =========================================================================
+  function wireDropZone(el, inputEl, role) {
+    el.addEventListener('click', () => inputEl.click());
+    inputEl.addEventListener('change', (e) => {
+      handleFiles(e.target.files, role);
+      inputEl.value = '';
+    });
+    el.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.classList.add('drag-over');
+    });
+    el.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      el.classList.remove('drag-over');
+    });
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.classList.remove('drag-over');
+      document.getElementById('globalOverlay').classList.remove('active');
+      handleFiles(e.dataTransfer.files, role);
+    });
+  }
+
+  wireDropZone(document.getElementById('slotTax'), document.getElementById('inputTax'), 'taxRates');
+  wireDropZone(document.getElementById('slotTemplate'), document.getElementById('inputTemplate'), 'template');
+  wireDropZone(document.getElementById('pdfDropzone'), document.getElementById('inputPdf'), 'pdf');
+
+  // Customer info text input (live parse & sync to invoices)
+  const custInfoTextarea = document.getElementById('customerInfoInput');
+  custInfoTextarea.addEventListener('input', () => {
+    state.customerInfo = parseCustomerText(custInfoTextarea.value);
+    renderCustomerInfoPreview();
+    if (state.invoices.length > 0) {
+      applyCustomerInfoToInvoices();
+      renderInvoices();
+    }
+  });
+
+  document.getElementById('btnClearCustInfo').addEventListener('click', () => {
+    custInfoTextarea.value = '';
+    state.customerInfo = parseCustomerText('');
+    renderCustomerInfoPreview();
+    if (state.invoices.length > 0) {
+      applyCustomerInfoToInvoices();
+      renderInvoices();
+    }
+    custInfoTextarea.focus();
+  });
+
+  // Global window drag-and-drop so user can drop Excel & PDF files anywhere at once
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+      dragDepth++;
+      document.getElementById('globalOverlay').classList.add('active');
+    }
+  });
+  window.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) document.getElementById('globalOverlay').classList.remove('active');
+  });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    document.getElementById('globalOverlay').classList.remove('active');
+    if (e.dataTransfer && e.dataTransfer.files.length) {
+      handleFiles(e.dataTransfer.files, null);
+    }
+  });
+
+  // Topbar & controls
+  document.getElementById('btnClearFixed').addEventListener('click', async () => {
+    state.taxRates = null;
+    state.template = null;
+    await idbClearAll();
+    renderAll();
+    showToast('Đã xóa 2 file cố định khỏi bộ nhớ trình duyệt', 'info');
+  });
+
+  document.getElementById('btnClearPdfs').addEventListener('click', () => {
+    state.invoices = [];
+    renderAll();
+  });
+
+  document.getElementById('dateMode').addEventListener('change', (e) => {
+    const inp = document.getElementById('customDateInput');
+    const isCustom = e.target.value === 'custom';
+    inp.classList.toggle('hidden', !isCustom);
+    if (isCustom && !inp.value) {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      inp.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    }
+  });
+
+  // Delegated events for PDF pills & invoice cards
+  document.addEventListener('click', (e) => {
+    const rmInv = e.target.closest('[data-remove-inv]');
+    if (rmInv) {
+      const id = rmInv.getAttribute('data-remove-inv');
+      state.invoices = state.invoices.filter(x => x.id !== id);
+      renderAll();
+      return;
+    }
+
+    const fillTax = e.target.closest('[data-fill-tax]');
+    if (fillTax) {
+      const invId = fillTax.getAttribute('data-inv');
+      const rate = fillTax.getAttribute('data-fill-tax');
+      const inv = state.invoices.find(x => x.id === invId);
+      if (inv) {
+        inv.items.forEach(it => {
+          if (String(it.taxRate ?? '').trim() === '') {
+            it.taxRate = rate;
+            it.taxMissing = false;
+          }
+        });
+        renderInvoices();
+        showToast(`Đã điền thuế suất ${rate}% cho các mã bị thiếu`, 'success');
+      }
+      return;
+    }
+
+    const delItem = e.target.closest('[data-del-item]');
+    if (delItem) {
+      const invId = delItem.getAttribute('data-inv');
+      const itemId = delItem.getAttribute('data-del-item');
+      const inv = state.invoices.find(x => x.id === invId);
+      if (inv) {
+        inv.items = inv.items.filter(it => it.id !== itemId);
+        renderAll();
+      }
+      return;
+    }
+
+    const addItem = e.target.closest('[data-add-item]');
+    if (addItem) {
+      const invId = addItem.getAttribute('data-add-item');
+      const inv = state.invoices.find(x => x.id === invId);
+      if (inv) {
+        inv.items.push({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          stt: inv.items.length + 1,
+          sku: '',
+          prodName: '',
+          unit: '',
+          qty: 1,
+          ttSauThue: 0,
+          taxRate: '8',
+          taxMissing: false,
+        });
+        renderAll();
+      }
+      return;
+    }
+  });
+
+  // Inline edits inside invoice cards
+  document.getElementById('invoicesContainer').addEventListener('input', (e) => {
+    const invField = e.target.getAttribute('data-inv-field');
+    if (invField) {
+      const inv = state.invoices.find(x => x.id === e.target.getAttribute('data-inv'));
+      if (inv) {
+        inv[invField] = e.target.value;
+        const card = e.target.closest('[data-inv-card]');
+        if (invField === 'orderNo') {
+          renderPdfPills();
+          const sub = card && card.querySelector('[data-inv-sub="orderNo"]');
+          if (sub) sub.innerHTML = `CT: <strong>BH${htmlEscape(inv.orderNo)}</strong> &bull; PX: <strong>XK${htmlEscape(inv.orderNo)}</strong>`;
+        } else if (invField === 'customerName') {
+          const sub = card && card.querySelector('[data-inv-sub="customerName"]');
+          if (sub) sub.textContent = `Diễn giải: Bán hàng ${inv.customerName}`;
+        }
+      }
+      return;
+    }
+
+    const field = e.target.getAttribute('data-field');
+    if (field) {
+      const tr = e.target.closest('tr');
+      const inv = state.invoices.find(x => x.id === tr.getAttribute('data-inv'));
+      const item = inv && inv.items.find(it => it.id === tr.getAttribute('data-item'));
+      if (!item) return;
+
+      if (field === 'qty' || field === 'ttSauThue') {
+        item[field] = Number(e.target.value) || 0;
+      } else if (field === 'sku') {
+        item.sku = e.target.value;
+        const taxInfo = lookupTaxRate(item.sku);
+        if (!taxInfo.noList && !taxInfo.missing) {
+          item.taxRate = taxInfo.taxRate;
+          item.taxMissing = false;
+          const sel = tr.querySelector('select[data-field="taxRate"]');
+          if (sel) sel.value = String(item.taxRate);
+        }
+      }
+      updateRowComputedDom(tr, inv, item);
+    }
+  });
+
+  document.getElementById('invoicesContainer').addEventListener('change', (e) => {
+    if (e.target.getAttribute('data-field') === 'taxRate') {
+      const tr = e.target.closest('tr');
+      const inv = state.invoices.find(x => x.id === tr.getAttribute('data-inv'));
+      const item = inv && inv.items.find(it => it.id === tr.getAttribute('data-item'));
+      if (!item) return;
+      item.taxRate = e.target.value;
+      item.taxMissing = item.taxRate === '';
+      renderInvoices();
+    }
+  });
+
+  // Export button
+  document.getElementById('btnExport').addEventListener('click', async () => {
+    try {
+      const missingCount = state.invoices.reduce(
+        (acc, inv) => acc + inv.items.filter(it => String(it.taxRate ?? '').trim() === '').length,
+        0
+      );
+      if (missingCount > 0) {
+        const ok = confirm(`Còn ${missingCount} dòng chưa chọn % thuế GTGT (sẽ để trống thuế suất và tính Thành tiền = TT sau thuế). Bạn vẫn muốn xuất file?`);
+        if (!ok) return;
+      }
+
+      const blob = await generateAmisXlsx();
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const ymd = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+      const outName = state.invoices.length === 1
+        ? `AMIS_${state.invoices[0].orderNo}_${ymd}.xlsx`
+        : `AMIS_${state.invoices.length}_don_${ymd}.xlsx`;
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = outName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast(`Đã xuất file "${outName}" thành công!`, 'success');
+    } catch (err) {
+      console.error(err);
+      showToast(`Lỗi xuất file: ${err.message}`, 'error');
+    }
+  });
+
+  // =========================================================================
+  // 11. PASTEL THEME SWITCHER (Persisted in localStorage)
+  // =========================================================================
+  const THEME_STORAGE_KEY = 'amis_pastel_theme_v1';
+  const THEME_LABELS = {
+    mint: 'Bạc Hà (Mint Pastel)',
+    sky: 'Xanh Biển Nhạt (Sky Mist)',
+    aqua: 'Ngọc Lam (Ice Aqua)',
+    lavender: 'Oải Hương Lạnh (Cool Lavender)',
+    slate: 'Sương Khói (Nordic Mist)',
+  };
+
+  function applyTheme(themeId, notify = false) {
+    const valid = Object.prototype.hasOwnProperty.call(THEME_LABELS, themeId) ? themeId : 'mint';
+    document.documentElement.setAttribute('data-theme', valid);
+    document.querySelectorAll('.theme-dot').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-set-theme') === valid);
+    });
+    try { localStorage.setItem(THEME_STORAGE_KEY, valid); } catch (_) {}
+    if (notify) showToast(`Đã đổi giao diện: ${THEME_LABELS[valid]}`, 'info');
+  }
+
+  document.querySelectorAll('.theme-dot').forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyTheme(btn.getAttribute('data-set-theme'), true);
+    });
+  });
+
+  try {
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    applyTheme(savedTheme || 'mint', false);
+  } catch (_) {
+    applyTheme('mint', false);
+  }
+
+  // =========================================================================
+  // 11. INIT: RESTORE 2 FIXED FILES FROM INDEXEDDB
+  // =========================================================================
+  (async function init() {
+    const [t, m] = await Promise.all([idbGet('taxRates'), idbGet('template')]);
+    if (t) state.taxRates = t;
+    if (m) state.template = m;
+    renderAll();
+  })();
+})();
+</script>
+</body>
+</html>
