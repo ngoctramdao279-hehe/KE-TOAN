@@ -412,8 +412,11 @@
     /* Fixed 2-Excel grid */
     .fixed-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 14px;
+    }
+    @media (max-width: 1024px) {
+      .fixed-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 760px) {
       .fixed-grid { grid-template-columns: 1fr; }
@@ -661,6 +664,10 @@
     }
     @media (max-width: 640px) {
       .inv-meta-grid { grid-template-columns: 1fr; }
+    }
+    .inv-meta-grid.emp { grid-template-columns: 1fr 220px; }
+    @media (max-width: 640px) {
+      .inv-meta-grid.emp { grid-template-columns: 1fr; }
     }
     .field label {
       display: flex;
@@ -967,7 +974,7 @@
 <div class="global-drop-overlay" id="globalOverlay">
   <div class="global-drop-box">
     <h3>Thả file vào đây</h3>
-    <p>Hỗ trợ thả cùng lúc 2 file Excel cố định (thuế suất, mẫu AMIS) và 1 hoặc nhiều file PDF Phiếu xuất kho</p>
+    <p>Hỗ trợ thả cùng lúc 3 file Excel cố định (thuế suất, mẫu AMIS, danh sách nhân viên) và 1 hoặc nhiều file PDF Phiếu xuất kho</p>
   </div>
 </div>
 
@@ -1015,7 +1022,7 @@
         <button type="button" class="theme-dot" data-set-theme="lavender" title="Oải Hương Lạnh (Cool Lavender)"></button>
         <button type="button" class="theme-dot" data-set-theme="slate" title="Sương Khói (Nordic Mist)"></button>
       </div>
-      <span id="fixedSummaryBadge" class="badge badge-muted">0/2 file cố định</span>
+      <span id="fixedSummaryBadge" class="badge badge-muted">0/3 file cố định</span>
     </div>
   </div>
 </header>
@@ -1029,12 +1036,12 @@
   <section class="card" id="fixedSection">
     <div class="card-header">
       <div class="card-title">
-        <span>1. Hai file Excel cố định</span>
+        <span>1. Ba file Excel cố định</span>
         <span class="badge badge-info">Tự động lưu trên trình duyệt</span>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
         <span style="font-size:12px; color:var(--text-muted);">Mẹo: Có thể kéo thả các file Excel &amp; PDF cùng lúc vào bất kỳ đâu trên trang</span>
-        <button type="button" class="btn btn-ghost btn-sm" id="btnClearFixed" title="Xóa bộ nhớ 2 file cố định">Xóa đã lưu</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnClearFixed" title="Xóa bộ nhớ 3 file cố định">Xóa đã lưu</button>
       </div>
     </div>
     <div class="card-body">
@@ -1063,6 +1070,20 @@
           <div class="slot-hint">File <code>mẫu up amis khách sỉ.xlsx</code> giữ nguyên định dạng &amp; công thức</div>
           <div class="slot-meta hidden" id="metaTemplate">
             <span class="slot-filename" id="nameTemplate"></span>
+            <span>Đổi file</span>
+          </div>
+        </div>
+
+        <!-- Slot 3: Sales employees -->
+        <div class="drop-slot" id="slotEmployee" data-role="employees">
+          <input type="file" id="inputEmployee" accept=".xlsx,.xls" />
+          <div class="slot-top">
+            <span class="slot-label">Danh sách nhân viên</span>
+            <span class="badge badge-muted" id="badgeEmployee">Chưa có</span>
+          </div>
+          <div class="slot-hint">File <code>Nhân_viên_bán_hàng.xlsx</code> để tra Mã nhân viên bán hàng theo tên trên phiếu</div>
+          <div class="slot-meta hidden" id="metaEmployee">
+            <span class="slot-filename" id="nameEmployee"></span>
             <span>Đổi file</span>
           </div>
         </div>
@@ -1200,6 +1221,7 @@
     customerInfo: { raw: '', code: '', name: '', address: '' },
     taxRates: null,    // { name, count, map: { [SKU_UPPER]: string|number } }
     template: null,    // { name, buffer: ArrayBuffer, colCount: number }
+    employees: null,   // { name, count, map: { [looseName]: code }, list: [{ code, name, key }] }
     invoices: [],      // [{ id, fileName, orderNo, pdfCustomerName, pdfAddress, pdfTotal, customerCode, customerName, customerAddress, items: [...] }]
   };
 
@@ -1441,6 +1463,57 @@
     return { name: fileName, count, map };
   }
 
+  function parseEmployeeWorkbook(wb, fileName) {
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
+
+    let headerIdx = 0;
+    let colCode = 0, colName = 1;
+    for (let i = 0; i < Math.min(aoa.length, 10); i++) {
+      const row = aoa[i].map(c => removeDiacritics(normText(c)));
+      const idxCode = row.findIndex(c => /\bma\b/.test(c) && c.includes('nhan vien'));
+      const idxName = row.findIndex((c, k) => k !== idxCode && c.includes('nhan vien') && !/\bma\b/.test(c));
+      if (idxCode !== -1 && idxName !== -1) {
+        headerIdx = i;
+        colCode = idxCode;
+        colName = idxName;
+        break;
+      }
+    }
+
+    const map = {};
+    const list = [];
+    for (let i = headerIdx + 1; i < aoa.length; i++) {
+      const r = aoa[i];
+      const code = String(r[colCode] ?? '').trim();
+      const name = String(r[colName] ?? '').trim();
+      if (!code || !name) continue;
+      const key = looseName(name);
+      if (!key) continue;
+      if (!Object.prototype.hasOwnProperty.call(map, key)) map[key] = code;
+      list.push({ code, name, key });
+    }
+    return { name: fileName, count: list.length, map, list };
+  }
+
+  // Tra Mã nhân viên bán hàng theo tên (bỏ dấu / không phân biệt hoa thường; fallback đảo thứ tự từ hoặc chứa nhau nếu chỉ khớp 1 người)
+  function lookupEmployeeCode(name) {
+    const emp = state.employees;
+    if (!emp) return { code: '', noList: true, missing: false };
+    const key = looseName(name);
+    if (!key) return { code: '', noList: false, missing: true };
+    if (Object.prototype.hasOwnProperty.call(emp.map, key)) {
+      return { code: emp.map[key], noList: false, missing: false };
+    }
+    const sortWords = (k) => k.split(' ').sort().join(' ');
+    const sk = sortWords(key);
+    let hits = emp.list.filter(e => sortWords(e.key) === sk);
+    if (hits.length === 1) return { code: hits[0].code, noList: false, missing: false };
+    hits = emp.list.filter(e => e.key.includes(key) || key.includes(e.key));
+    if (hits.length === 1) return { code: hits[0].code, noList: false, missing: false };
+    return { code: '', noList: false, missing: true };
+  }
+
   async function validateTemplateBuffer(arrayBuffer, fileName) {
     const zip = await JSZip.loadAsync(arrayBuffer);
     const sheetFile = zip.file('xl/worksheets/sheet1.xml');
@@ -1459,12 +1532,14 @@
     const preview = XLSX.utils.sheet_to_json(sheet, { header: 1, range: 0, defval: '' }).slice(0, 5);
     const flat = preview.flat().map(c => normText(c)).join(' | ');
     if (flat.includes('hình thức bán hàng') && flat.includes('tt sau thuế')) return 'template';
+    if (flat.includes('mã nhân viên') && flat.includes('nhân viên bán hàng') && !flat.includes('tt sau thuế')) return 'employees';
     if (flat.includes('thuế suất') && (flat.includes('mã hàng') || flat.includes('sku'))) return 'taxRates';
 
     // Filename fallback
     const fn = removeDiacritics(fileName).toLowerCase();
     if (fn.includes('amis') || fn.includes('mau')) return 'template';
     if (fn.includes('thue')) return 'taxRates';
+    if (fn.includes('nhan_vien') || fn.includes('nhan vien') || fn.includes('nhanvien')) return 'employees';
     return null;
   }
 
@@ -1580,6 +1655,30 @@
       const maxX = rightCol ? rightCol.x - 4 : pages[0].width;
       const leftText = joinLineItems(dcLine.items.filter(it => it.x < maxX));
       pdfAddress = leftText.replace(/^.*?Địa\s+chỉ\s*:\s*/i, '').trim();
+    }
+
+    // Nhân viên bán hàng: cùng dòng "Khách hàng:", nằm bên phải nhãn "Nhân viên bán hàng:"
+    let pdfEmployeeName = '';
+    const empLabelRe = /^\s*Nhân\s*viên\s*bán\s*hàng\s*:?\s*/i;
+    if (khLineIdx !== -1) {
+      const khLine = p1Lines[khLineIdx];
+      const nvItem = khLine.items.find(it => /Nhân/i.test(it.str) && it.x > 250);
+      if (nvItem) {
+        pdfEmployeeName = joinLineItems(khLine.items.filter(it => it.x >= nvItem.x - 1)).replace(empLabelRe, '').trim();
+        // Tên nằm ở dòng kế bên dưới (khi nhãn và tên bị xuống dòng)
+        if (!pdfEmployeeName) {
+          for (let j = khLineIdx + 1; j < Math.min(p1Lines.length, khLineIdx + 3); j++) {
+            const t = joinLineItems(p1Lines[j].items.filter(it => it.x >= nvItem.x - 4)).trim();
+            if (t && !/^(Thu\s*ngân|Địa\s+chỉ|Điện\s+thoại|Ghi\s+chú|STT)/i.test(t)) { pdfEmployeeName = t; break; }
+          }
+        }
+      }
+    }
+    if (!pdfEmployeeName) {
+      for (const ln of p1Lines.slice(0, 25)) {
+        const m = ln.text.match(/Nhân\s*viên\s*bán\s*hàng\s*:\s*(.+)$/i);
+        if (m) { pdfEmployeeName = m[1].trim(); break; }
+      }
     }
 
     // --- B. Detect Table Columns & Parse Line Items Across All Pages ---
@@ -1726,6 +1825,10 @@
       customerCode: ci.code || '',
       customerName: ci.name || pdfCustomerName || '',
       customerAddress: ci.address || pdfAddress || '',
+      pdfEmployeeName,
+      employeeName: pdfEmployeeName,
+      employeeCode: lookupEmployeeCode(pdfEmployeeName).code,
+      employeeCodeManual: false,
       items: rawItems,
     };
   }
@@ -1876,6 +1979,37 @@
 
     const row3Spans = row3Node.getAttribute('spans') || '1:61';
     const dynamicCols = new Set(['G', 'H', 'I', 'J', 'O', 'P', 'R', 'Y', 'AB', 'AC', 'AE', 'AL', 'AM', 'AN', 'AO', 'AP', 'AX', 'AZ']);
+
+    // Tìm cột "Mã nhân viên bán hàng" theo tiêu đề trong file mẫu AMIS (dòng 2, dự phòng dòng 1)
+    function findEmployeeCodeCol() {
+      let best = null;
+      for (const rowNum of ['2', '1']) {
+        const rowNode = rowNodes.find(r => r.getAttribute('r') === rowNum);
+        if (!rowNode) continue;
+        let weak = null;
+        for (const c of Array.from(rowNode.getElementsByTagName('c'))) {
+          const t = c.getAttribute('t');
+          const vNode = c.getElementsByTagName('v')[0];
+          let txt = '';
+          if (t === 's' && vNode) txt = ssList[Number(vNode.textContent)] || '';
+          else if (t === 'inlineStr') txt = Array.from(c.getElementsByTagName('t')).map(x => x.textContent || '').join('');
+          const n = removeDiacritics(normText(txt));
+          if (!n) continue;
+          const col = (c.getAttribute('r') || '').replace(/\d+$/, '');
+          if (/\bma\s+(nv|nhan vien)/.test(n)) { best = col; break; }
+          if (!weak && /(nhan vien ban hang|\bnvbh\b)/.test(n) && !/\bten\b/.test(n)) weak = col;
+        }
+        if (best) break;
+        if (weak) { best = weak; break; }
+      }
+      return best;
+    }
+    const empCol = findEmployeeCodeCol();
+    if (empCol && !dynamicCols.has(empCol)) {
+      dynamicCols.add(empCol);
+    } else if (!empCol && state.invoices.some(inv => String(inv.employeeCode || '').trim())) {
+      showToast('Không tìm thấy cột "Mã nhân viên bán hàng" trong file mẫu AMIS nên chưa điền được mã nhân viên.', 'warning');
+    }
     const presentCols = new Set(templateCells.map(tc => tc.col));
     for (const dcol of dynamicCols) {
       if (!presentCols.has(dcol)) {
@@ -2045,6 +2179,18 @@
           case 'AZ':
             cellXmls.push(`<c r="AZ${r}"${sAttr}><f>AP${r}-AO${r}</f><v>${calc.tienThue}</v></c>`);
             break;
+
+          default: {
+            if (empCol && col === empCol) {
+              const code = String(inv.employeeCode || '').trim();
+              if (code) {
+                cellXmls.push(`<c r="${col}${r}"${sAttr} t="s"><v>${getSharedStringIdx(code)}</v></c>`);
+              } else {
+                cellXmls.push(`<c r="${col}${r}"${sAttr}/>`);
+              }
+            }
+            break;
+          }
         }
       }
 
@@ -2188,6 +2334,13 @@
             await idbSet('taxRates', parsed);
             reapplyTaxLookups();
             showToast(`Đã nạp ${parsed.count.toLocaleString('vi-VN')} mã thuế suất từ "${file.name}"`, 'success');
+          } else if (role === 'employees') {
+            const parsed = parseEmployeeWorkbook(wb, file.name);
+            if (parsed.count === 0) throw new Error('Không đọc được dòng nhân viên nào (cần 2 cột: Mã nhân viên bán hàng, Nhân viên bán hàng).');
+            state.employees = parsed;
+            await idbSet('employees', parsed);
+            reapplyEmployeeLookups();
+            showToast(`Đã nạp ${parsed.count.toLocaleString('vi-VN')} nhân viên từ "${file.name}"`, 'success');
           } else if (role === 'template') {
             const parsed = await validateTemplateBuffer(buf, file.name);
             state.template = parsed;
@@ -2213,6 +2366,21 @@
       inv.customerName = ci.name || inv.pdfCustomerName || '';
       inv.customerAddress = ci.address || inv.pdfAddress || '';
     }
+  }
+
+  function reapplyEmployeeLookups() {
+    for (const inv of state.invoices) {
+      if (inv.employeeCodeManual) continue;
+      inv.employeeCode = lookupEmployeeCode(inv.employeeName).code;
+    }
+  }
+
+  function employeeSubHtml(inv) {
+    const info = lookupEmployeeCode(inv.employeeName);
+    if (info.noList) return 'Chưa nạp file danh sách nhân viên';
+    if (!String(inv.employeeName || '').trim()) return 'Không đọc được tên nhân viên trên PDF';
+    if (!String(inv.employeeCode || '').trim()) return '<span style="color:var(--warning);">Không tìm thấy trong danh sách, nhập tay nếu cần</span>';
+    return 'Mã nhân viên bán hàng (cột trong AMIS)';
   }
 
   function reapplyTaxLookups() {
@@ -2275,9 +2443,29 @@
       metaM.classList.add('hidden');
     }
 
+    // Employees
+    const slotE = document.getElementById('slotEmployee');
+    const badgeE = document.getElementById('badgeEmployee');
+    const metaE = document.getElementById('metaEmployee');
+    const nameE = document.getElementById('nameEmployee');
+    if (state.employees) {
+      readyCount++;
+      slotE.classList.add('loaded');
+      badgeE.className = 'badge badge-success';
+      badgeE.textContent = `${state.employees.count.toLocaleString('vi-VN')} NV`;
+      nameE.textContent = state.employees.name;
+      nameE.title = state.employees.name;
+      metaE.classList.remove('hidden');
+    } else {
+      slotE.classList.remove('loaded');
+      badgeE.className = 'badge badge-muted';
+      badgeE.textContent = 'Chưa có';
+      metaE.classList.add('hidden');
+    }
+
     const sumBadge = document.getElementById('fixedSummaryBadge');
-    sumBadge.className = readyCount === 2 ? 'badge badge-success' : 'badge badge-warning';
-    sumBadge.textContent = readyCount === 2 ? '2/2 file cố định sẵn sàng' : `${readyCount}/2 file cố định`;
+    sumBadge.className = readyCount === 3 ? 'badge badge-success' : 'badge badge-warning';
+    sumBadge.textContent = readyCount === 3 ? '3/3 file cố định sẵn sàng' : `${readyCount}/3 file cố định`;
   }
 
   function renderCustomerInfoPreview() {
@@ -2462,6 +2650,18 @@
               </div>
             </div>
 
+            <div class="inv-meta-grid emp">
+              <div class="field">
+                <label>Nhân viên bán hàng (theo PDF)</label>
+                <input data-inv-field="employeeName" data-inv="${inv.id}" value="${htmlEscape(inv.employeeName)}" placeholder="Tên nhân viên trên phiếu xuất kho" />
+              </div>
+              <div class="field">
+                <label>Mã nhân viên bán hàng</label>
+                <input data-inv-field="employeeCode" data-inv="${inv.id}" value="${htmlEscape(inv.employeeCode)}" placeholder="Tự tra theo tên" />
+                <div class="field-sub" data-inv-sub="employeeCode">${employeeSubHtml(inv)}</div>
+              </div>
+            </div>
+
             <div class="table-wrap">
               <table>
                 <thead>
@@ -2598,6 +2798,7 @@
 
   wireDropZone(document.getElementById('slotTax'), document.getElementById('inputTax'), 'taxRates');
   wireDropZone(document.getElementById('slotTemplate'), document.getElementById('inputTemplate'), 'template');
+  wireDropZone(document.getElementById('slotEmployee'), document.getElementById('inputEmployee'), 'employees');
   wireDropZone(document.getElementById('pdfDropzone'), document.getElementById('inputPdf'), 'pdf');
 
   // Customer info text input (live parse & sync to invoices)
@@ -2648,9 +2849,11 @@
   document.getElementById('btnClearFixed').addEventListener('click', async () => {
     state.taxRates = null;
     state.template = null;
+    state.employees = null;
     await idbClearAll();
+    reapplyEmployeeLookups();
     renderAll();
-    showToast('Đã xóa 2 file cố định khỏi bộ nhớ trình duyệt', 'info');
+    showToast('Đã xóa 3 file cố định khỏi bộ nhớ trình duyệt', 'info');
   });
 
   document.getElementById('btnClearPdfs').addEventListener('click', () => {
@@ -2746,6 +2949,22 @@
         } else if (invField === 'customerName') {
           const sub = card && card.querySelector('[data-inv-sub="customerName"]');
           if (sub) sub.textContent = `Diễn giải: Bán hàng ${inv.customerName}`;
+        } else if (invField === 'employeeName' || invField === 'employeeCode') {
+          if (invField === 'employeeName') {
+            if (!inv.employeeCodeManual) {
+              inv.employeeCode = lookupEmployeeCode(inv.employeeName).code;
+              const codeInp = card && card.querySelector('[data-inv-field="employeeCode"]');
+              if (codeInp) codeInp.value = inv.employeeCode;
+            }
+          } else {
+            // Người dùng tự nhập mã: không tự ghi đè nữa (xóa trống để quay lại tự tra)
+            inv.employeeCodeManual = String(inv.employeeCode || '').trim() !== '';
+            if (!inv.employeeCodeManual) {
+              inv.employeeCode = lookupEmployeeCode(inv.employeeName).code;
+            }
+          }
+          const sub = card && card.querySelector('[data-inv-sub="employeeCode"]');
+          if (sub) sub.innerHTML = employeeSubHtml(inv);
         }
       }
       return;
@@ -2860,9 +3079,10 @@
   // 11. INIT: RESTORE 2 FIXED FILES FROM INDEXEDDB
   // =========================================================================
   (async function init() {
-    const [t, m] = await Promise.all([idbGet('taxRates'), idbGet('template')]);
+    const [t, m, e] = await Promise.all([idbGet('taxRates'), idbGet('template'), idbGet('employees')]);
     if (t) state.taxRates = t;
     if (m) state.template = m;
+    if (e) state.employees = e;
     renderAll();
   })();
 })();
